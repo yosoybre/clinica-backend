@@ -7,6 +7,7 @@ interface IUser extends Document {
   login_methods: string[];
   code?: string;
   status: 'activated' | 'deactivated'
+  person_id: string;
 }
 
 const UserSchema = new Schema({
