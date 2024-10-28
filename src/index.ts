@@ -1,8 +1,10 @@
 import "./lib/db";
 import express from "express";
-import countryRoutes from "./routes/country";
+import authRoutes from './routes/auth';
+import personRoutes from './routes/person';
 import * as dotenv from 'dotenv';
 import cors from 'cors';
+
 
 // Cargar las variables de entorno
 dotenv.config();
@@ -15,13 +17,14 @@ app.use(express.raw({ type: "application/vnd.custom-type" }));
 app.use(express.text({ type: "text/html" }));
 
 // Configurar CORS para permitir solicitudes desde cualquier origen
-app.use(cors()); // TODO: limitar acceso
+app.use(cors()); // TODO: limitar acceso de direcciones
 
 app.get("/", async (req, res) => {
   res.json({ message: "Please visit /countries to view all the countries" });
 });
 
-app.use("/countries", countryRoutes);
+app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/person', personRoutes);
 
 app.listen(port, () => {
   console.log(`Example app listening at http://localhost:${port}`);

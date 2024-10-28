@@ -1,5 +1,5 @@
 ---
-title: ExpressJS Mongoose
+title: Proyecto para la clínica
 description: An ExpressJS server that connects to a MongoDB database
 tags:
   - express
@@ -8,7 +8,7 @@ tags:
   - typescript
 ---
 
-# ExpressJS Mongoose Example
+# Proyecto para la clínica
 
 This example starts an [ExpressJS](https://expressjs.com/) server that connects to a Railway MongoDB database using [MongooseJS](https://mongoosejs.com/)
 
