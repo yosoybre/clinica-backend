@@ -4,6 +4,7 @@ import { model, Schema, Document } from "mongoose";
 interface IRole extends Document {
   slug: string;
   name: string;
+  deleted?: boolean;
 }
 const RoleSchema = new Schema({
     slug: {
@@ -13,9 +14,16 @@ const RoleSchema = new Schema({
   name: {
     type: String,
     required: true,
-    match: [/^[A-Za-z\s]+$/, 'El nombre debe contener sólo letras.'],
+    match: [
+      /^[A-Za-zÁÉÍÓÚáéíóúÜüÑñ\s]+$/,
+      "El nombre debe contener solo letras.",
+    ],
+    trim: true,
   },
-  
+  deleted: {
+    type: Boolean,
+    default: false,
+  },
   
 });
 

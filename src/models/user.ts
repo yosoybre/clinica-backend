@@ -6,6 +6,7 @@ interface IUser extends Document {
   password?: string;
   login_methods: string[];
   code?: string;
+  status: 'activated' | 'deactivated'
 }
 
 const UserSchema = new Schema({
@@ -13,6 +14,7 @@ const UserSchema = new Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: "Person",
     required: true,
+    unique: true,
   },
   email: {
     type: String,
@@ -32,6 +34,10 @@ const UserSchema = new Schema({
   code: {
     type: String,
     match: [/^\d{6}$/, "El código debe ser un string de 6 dígitos numéricos."],
+  },
+  status: {
+    type: String,
+    default: 'activated',
   },
 });
 

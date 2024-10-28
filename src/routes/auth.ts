@@ -41,7 +41,7 @@ router.post("/register", async (req, res) => {
     await user.save();
     res.status(201).json({ message: "Usuario registrado" });
   } catch (error) {
-    res.status(500).json({ error: "Error en el registro" });
+    res.status(500).json({ message: "Error en el registro", error });
   }
 });
 
@@ -54,7 +54,7 @@ router.post("/login", async (req, res) => {
     if (!user) {
       return res.status(401).json({ message: "Usuario no autorizado" });
     }
-/*
+    /*
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(401).json({ message: "Contraseña incorrecta" });
@@ -73,14 +73,12 @@ const checkLoginMethodsOnRegister = async ({
   password,
   code,
 }: IUser): Promise<{ status: boolean; message?: string; data?: any }> => {
-    if(!login_methods?.length) {
-        return Promise.resolve({
-            status: false,
-            message:
-              "Es necesario indicar los métodos de inicio de sesión",
-          });
-    }
-
+  if (!login_methods?.length) {
+    return Promise.resolve({
+      status: false,
+      message: "Es necesario indicar los métodos de inicio de sesión",
+    });
+  }
 
   let data = {};
 
@@ -107,8 +105,22 @@ const checkLoginMethodsOnRegister = async ({
       });
     }
 
-    const hashedCode = await bcrypt.hash(code, 10);
-    data = { code: hashedCode };
+    if (!/^\d{6}$/.test(code)) {
+      return Promise.resolve({
+        status: false,
+        message: "El código debe contener exactamente 6 dígitos.",
+      });
+    }
+
+    const existingUser = await UserModel.findOne({ code });
+    if (existingUser) {
+      return Promise.resolve({
+        status: false,
+        message: "El código ya está en uso por otro usuario.",
+      });
+    }
+
+    data = { code };
   }
 
   return Promise.resolve({ status: true, data });
