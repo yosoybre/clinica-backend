@@ -1,9 +1,11 @@
 import express, { Request, Response } from "express";
 import { PersonModel } from "../models/person";
+import authorizeRoles from "../middlewares/authorize-roles";
+import authMiddleware from "../middlewares/authorize-token";
 
 const router = express.Router();
 
-router.post("/", async (req: Request, res: Response) => {
+router.post("/", authMiddleware, authorizeRoles(['admin']), async (req: Request, res: Response) => {
   try {
     const { name, last_name, second_last_name, date_of_birth, roles } = req.body;
 
@@ -25,11 +27,13 @@ router.post("/", async (req: Request, res: Response) => {
     const savedPerson = await newPerson.save();
 
     // Enviar respuesta exitosa
-    res.status(201).json({ message: "Persona registrada exitosamente", person: savedPerson });
+    return res.status(201).json({ message: "Persona registrada exitosamente", person: savedPerson });
   } catch (error) {
     console.error("Error al registrar la persona:", error);
-    res.status(500).json({ message: "Hubo un error al registrar la persona", error });
+    return res.status(500).json({ message: "Hubo un error al registrar la persona", error });
   }
 });
 
 export default router;
+
+

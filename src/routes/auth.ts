@@ -4,12 +4,15 @@ import jwt from "jsonwebtoken";
 import * as dotenv from "dotenv";
 import { IUser, UserModel } from "../models/user";
 import { PersonModel } from "../models/person";
+import authMiddleware from "../middlewares/authorize-token";
+import authorizeRoles from "../middlewares/authorize-roles";
+
 dotenv.config();
 const router = express.Router();
-const JWT_SECRET = process.env.MONGO_URL;
+const JWT_SECRET = process.env.JWT_SECRET;
 
 // Registro
-router.post("/register", async (req, res) => {
+router.post("/register", authMiddleware, authorizeRoles(['admin']), async (req, res) => {
   const { email, person_id, login_methods } = req.body;
 
   try {
@@ -39,6 +42,11 @@ router.post("/register", async (req, res) => {
       ...data,
     });
     await user.save();
+
+    await PersonModel.findByIdAndUpdate(person_id, {
+      $addToSet: { roles: "user" },
+    });
+
     res.status(201).json({ message: "Usuario registrado" });
   } catch (error) {
     res.status(500).json({ message: "Error en el registro", error });
@@ -47,20 +55,49 @@ router.post("/register", async (req, res) => {
 
 // Inicio de sesión
 router.post("/login", async (req, res) => {
-  const { email, password } = req.body;
+  const { email, password, code, method } = req.body;
 
   try {
-    const user = await UserModel.findOne({ email });
-    if (!user) {
+    let user;
+
+    if (method === "code") {
+      user = await UserModel.findOne({ code, status: 'activated' });
+
+      if (!user || !user.login_methods.includes("code")) {
+        return res.status(401).json({ message: "Usuario no autorizado" });
+      }
+    } else if (method === "credentials") {
+      user = await UserModel.findOne({ email, status: 'activated' });
+      if (!user || !user.login_methods.includes("credentials")) {
+        return res.status(401).json({ message: "Usuario no autorizado" });
+      }
+
+      const isMatch = await bcrypt.compare(password, user.password as string);
+      if (!isMatch) {
+        return res.status(401).json({ message: "Usuario no autorizado" });
+      }
+    } else {
       return res.status(401).json({ message: "Usuario no autorizado" });
     }
-    /*
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      return res.status(401).json({ message: "Contraseña incorrecta" });
-    }*/
 
-    const token = jwt.sign({ id: user._id }, JWT_SECRET as string);
+    const person = await PersonModel.findById(user.person_id);
+
+    if (!person) {
+      return res.status(401).json({ message: "Usuario no autorizado" });
+    }
+
+    const token = jwt.sign(
+      {
+        user: { _id: user._id },
+        person: {
+          name: person.name,
+          last_name: person.last_name,
+          second_last_name: person.second_last_name,
+          roles: person.roles,
+        },
+      },
+      JWT_SECRET as string
+    );
     res.json({ token });
   } catch (error) {
     res.status(500).json({ error: "Error en el inicio de sesión" });
