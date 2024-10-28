@@ -16,7 +16,6 @@ router.post("/register", authMiddleware, authorizeRoles(['admin']), async (req, 
   const { email, person_id, login_methods } = req.body;
 
   try {
-    const person = await PersonModel.findById(person_id);
 
     const { data, status, message } = await checkLoginMethodsOnRegister(
       req.body
@@ -27,6 +26,14 @@ router.post("/register", authMiddleware, authorizeRoles(['admin']), async (req, 
         message,
       });
     }
+
+    const person = await PersonModel.findOne({
+      _id: person_id,
+      $or: [
+        { deleted: { $exists: false } },
+        { deleted: false }
+      ]
+    });
 
     if (!person) {
       return res.status(401).json({

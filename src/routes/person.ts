@@ -5,35 +5,116 @@ import authMiddleware from "../middlewares/authorize-token";
 
 const router = express.Router();
 
-router.post("/", authMiddleware, authorizeRoles(['admin']), async (req: Request, res: Response) => {
-  try {
-    const { name, last_name, second_last_name, date_of_birth, roles } = req.body;
+router.post(
+  "/",
+  authMiddleware,
+  authorizeRoles(["admin"]),
+  async (req: Request, res: Response) => {
+    try {
+      const { name, last_name, second_last_name, date_of_birth, roles } =
+        req.body;
 
-    // Validar que los datos mínimos requeridos estén presentes
-    if (!name || !last_name || !date_of_birth) {
-      return res.status(400).json({ message: "Faltan datos requeridos" });
+      // Validar que los datos mínimos requeridos estén presentes
+      if (!name || !last_name || !date_of_birth) {
+        return res.status(400).json({ message: "Faltan datos requeridos" });
+      }
+
+      // Crear un nuevo documento en la colección "Person"
+      const newPerson = new PersonModel({
+        name,
+        last_name,
+        second_last_name,
+        date_of_birth,
+        roles,
+      });
+
+      // Guardar en la base de datos
+      const savedPerson = await newPerson.save();
+
+      // Enviar respuesta exitosa
+      return res.status(201).json({
+        message: "Persona registrada exitosamente",
+        person: savedPerson,
+      });
+    } catch (error) {
+      return res
+        .status(500)
+        .json({ message: "Hubo un error al registrar la persona", error });
+    }
+  }
+);
+
+router.get("/", authMiddleware, authorizeRoles(["admin"]), async (req, res) => {
+  try {
+    const {
+      page = "1",
+      limit = "10",
+      sortBy,
+      order = "asc",
+      filters = "{}",
+    } = req.query;
+
+    // Convertir a números
+    const pageNumber = parseInt(page as string, 10);
+    const limitNumber = parseInt(limit as string, 10);
+
+    // Construir el objeto de consulta para el filtro
+    // @ts-ignore
+    const query = JSON.parse(filters);
+
+    // Construir el objeto de ordenamiento
+    const sort = {};
+    if (sortBy) {
+      // @ts-ignore
+      sort[sortBy] = order === "desc" ? -1 : 1; // -1 para descendente, 1 para ascendente
     }
 
-    // Crear un nuevo documento en la colección "Person"
-    const newPerson = new PersonModel({
-      name,
-      last_name,
-      second_last_name,
-      date_of_birth,
-      roles,
+    // Obtener la lista de personas paginadas y ordenadas
+    // @ts-ignore
+    const people = await PersonModel.find(query)
+      .sort(sort) // Aplicar el ordenamiento
+      .skip((pageNumber - 1) * limitNumber) // Saltar los resultados de las páginas anteriores
+      .limit(limitNumber); // Limitar la cantidad de resultados devueltos
+
+    // Contar el total de personas para calcular el número total de páginas
+    // @ts-ignore
+    const total = await PersonModel.countDocuments(query);
+
+    // Calcular el número total de páginas
+    const totalPages = Math.ceil(total / limitNumber);
+
+    return res.json({
+      total_items: total,
+      total_pages: totalPages,
+      current_page: pageNumber,
+      data: people,
     });
-
-    // Guardar en la base de datos
-    const savedPerson = await newPerson.save();
-
-    // Enviar respuesta exitosa
-    return res.status(201).json({ message: "Persona registrada exitosamente", person: savedPerson });
   } catch (error) {
-    console.error("Error al registrar la persona:", error);
-    return res.status(500).json({ message: "Hubo un error al registrar la persona", error });
+    return res
+      .status(500)
+      .json({ message: "Error al obtener la lista de personas", error });
   }
 });
 
+router.get('/:id', authMiddleware, authorizeRoles(["admin"]), async (req, res) => {
+  const personId = req.params.id; // Obtener el ID de los parámetros de la URL
+
+  try {
+    // Buscar la persona por ID
+    const person = await PersonModel.findById(personId);
+
+    // Verificar si la persona existe
+    if (!person) {
+      return res.status(404).json({ message: "Persona no encontrada" });
+    }
+
+
+    // Retornar la persona
+    res.json({data: person});
+  } catch (error) {
+    res.status(500).json({ message: "Error al obtener la persona", error });
+  }
+});
+
+
 export default router;
-
-

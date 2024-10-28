@@ -7,7 +7,6 @@ const authorizeRoles = (allowedRoles: string[]) => {
     const userRoles = req.user?.person?.roles || [];
 
     if (!userRoles || !userRoles.length) {
-      console.log('NO PASA 1')
       return res.status(403).json({ message: 'Acceso denegado: no se encontraron roles.' });
     }
 
