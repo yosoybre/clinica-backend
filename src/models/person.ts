@@ -49,6 +49,10 @@ const PersonSchema = new Schema({
     type: Boolean,
     default: false,
   },
+},
+{
+  timestamps: true,      // Agrega createdAt y updatedAt
+  versionKey: false,      // Desactiva __v
 });
 
 const PersonModel = model<IPerson>("Person", PersonSchema);

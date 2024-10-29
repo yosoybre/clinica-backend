@@ -39,8 +39,13 @@ const UserSchema = new Schema({
   status: {
     type: String,
     default: 'activated',
-  },
+},
+},
+{
+  timestamps: true,      
+  versionKey: false,     
 });
+
 
 const UserModel = model<IUser>("User", UserSchema);
 
