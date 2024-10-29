@@ -34,7 +34,7 @@ router.post(
       // Enviar respuesta exitosa
       return res.status(201).json({
         message: "Persona registrada exitosamente",
-        person: savedPerson,
+        data: savedPerson,
       });
     } catch (error) {
       return res
