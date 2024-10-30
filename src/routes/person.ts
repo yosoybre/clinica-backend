@@ -11,13 +11,15 @@ router.post(
   authorizeRoles(["admin"]),
   async (req: Request, res: Response) => {
     try {
-      const { name, last_name, second_last_name, date_of_birth, roles } =
-        req.body;
+      const { name, last_name, second_last_name, date_of_birth, roles } = req.body;
 
       // Validar que los datos mínimos requeridos estén presentes
       if (!name || !last_name || !date_of_birth) {
         return res.status(400).json({ message: "Faltan datos requeridos" });
       }
+
+      // Calcular el full_name
+      const full_name = `${name} ${last_name} ${second_last_name || ''}`.trim();
 
       // Crear un nuevo documento en la colección "Person"
       const newPerson = new PersonModel({
@@ -26,6 +28,7 @@ router.post(
         second_last_name,
         date_of_birth,
         roles,
+        full_name,  // Asignar el full_name calculado
       });
 
       // Guardar en la base de datos
@@ -37,9 +40,7 @@ router.post(
         person: savedPerson,
       });
     } catch (error) {
-      return res
-        .status(500)
-        .json({ message: "Hubo un error al registrar la persona", error });
+      return res.status(500).json({ message: "Hubo un error al registrar la persona", error });
     }
   }
 );

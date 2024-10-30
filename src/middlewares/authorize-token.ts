@@ -6,17 +6,22 @@ dotenv.config();
 const JWT_SECRET = process.env.JWT_SECRET;
 
 const authMiddleware = (req: Request, res: Response, next: NextFunction) => {
-  const token = req.headers.authorization?.split(' ')[1]; // Obtener el token del encabezado
+  const token = req.headers.authorization?.split(' ')[1];
 
   if (!token) {
     return res.status(401).json({ message: 'Sin autorización' });
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET as string);
-     // @ts-ignore:
-    req.user = decoded; // Cargar la información del usuario en req.user
-    
+    const decoded = jwt.verify(token, JWT_SECRET as string) as any;
+
+    // Asegúrate de que `decoded` incluya los roles directamente en `req.user.roles`
+    // @ts-ignore
+    req.user = {
+      _id: decoded.user._id,
+      roles: decoded.person.roles  // roles directamente en req.user.roles
+    };
+
     return next();
   } catch (error) {
     return res.status(401).json({ message: 'Token no válido.' });

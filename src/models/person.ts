@@ -6,6 +6,7 @@ interface IPerson extends Document {
   second_last_name?: string;
   date_of_birth: string;
   roles: string[];
+  full_name: string;  
   deleted?: boolean;
 }
 
@@ -25,7 +26,7 @@ const PersonSchema = new Schema({
     trim: true,
     match: [
       /^[A-Za-zÁÉÍÓÚáéíóúÜüÑñ\s]+$/,
-      "El nombre debe contener solo letras.",
+      "El apellido debe contener solo letras.",
     ],
   },
   second_last_name: {
@@ -34,7 +35,7 @@ const PersonSchema = new Schema({
     trim: true,
     match: [
       /^[A-Za-zÁÉÍÓÚáéíóúÜüÑñ\s]+$/,
-      "El nombre debe contener solo letras.",
+      "El segundo apellido debe contener solo letras.",
     ],
   },
   date_of_birth: {
@@ -43,6 +44,10 @@ const PersonSchema = new Schema({
   },
   roles: {
     type: [String],
+    required: true,
+  },
+  full_name: {  // Añadir el campo full_name
+    type: String,
     required: true,
   },
   deleted: {
