@@ -2,11 +2,11 @@ import { Request, Response, NextFunction } from 'express';
 
 const authorizeRoles = (allowedRoles: string[]) => {
   return (req: Request, res: Response, next: NextFunction) => {
-    // Suponiendo que el token se ha verificado y el usuario se ha cargado en `req.user`
-     // @ts-ignore:
-    const userRoles = req.user?.person?.roles || [];
+    // Accede a los roles directamente en req.user.roles
+    // @ts-ignore
+    const userRoles = req.user?.roles || [];
 
-    if (!userRoles || !userRoles.length) {
+    if (!userRoles.length) {
       return res.status(403).json({ message: 'Acceso denegado: no se encontraron roles.' });
     }
 
@@ -19,4 +19,5 @@ const authorizeRoles = (allowedRoles: string[]) => {
     next(); // El usuario tiene acceso, continúa con la siguiente función
   };
 };
+
 export default authorizeRoles;

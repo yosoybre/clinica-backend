@@ -111,6 +111,36 @@ router.post("/login", async (req, res) => {
   }
 });
 
+
+router.get("/profile", authMiddleware, async (req, res) => {
+  try {
+    // @ts-ignore
+    const userId = req.user._id; // Obtenemos el ID del usuario desde el middleware
+
+    // Buscar el usuario por ID y excluir los campos `password` y `code`
+    const user = await UserModel.findById(userId).select("-password -code");
+    if (!user) {
+      return res.status(404).json({ message: "Usuario no encontrado" });
+    }
+
+    // Buscar la persona asociada al usuario
+    const person = await PersonModel.findById(user.person_id);
+    if (!person) {
+      return res.status(404).json({ message: "Persona no encontrada" });
+    }
+
+    // Responder con el objeto en el formato solicitado
+    res.json({
+      person: person,
+      user: user
+    });
+  } catch (error) {
+    res.status(500).json({ message: "Error al obtener el perfil", error });
+  }
+});
+
+
+
 const checkLoginMethodsOnRegister = async ({
   login_methods,
   email,
