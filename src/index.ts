@@ -3,6 +3,8 @@ import express from "express";
 import authRoutes from './routes/auth';
 import personRoutes from './routes/person';
 import userRoutes from "./routes/users";
+import roomRoutes from "./routes/room";
+import patientRoutes from "./routes/patient";
 import * as dotenv from 'dotenv';
 import cors from 'cors';
 
@@ -27,6 +29,8 @@ app.use(cors()); // TODO: limitar acceso de direcciones
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/person', personRoutes);
 app.use("/api/v1/user", userRoutes);
+app.use("/api/v1/room", roomRoutes);
+app.use("/api/v1/patient", patientRoutes);
 
 app.listen(port, () => {
   console.log(`Example app listening at http://localhost:${port}`);
