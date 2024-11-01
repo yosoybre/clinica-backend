@@ -194,7 +194,7 @@ const checkLoginMethodsOnRegister = async ({
       });
     }
 
-    data = { code };
+    data = {...data, code };
   }
 
   return Promise.resolve({ status: true, data });
