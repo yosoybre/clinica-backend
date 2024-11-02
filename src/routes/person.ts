@@ -1,49 +1,45 @@
 import express, { Request, Response } from "express";
 import { PersonModel } from "../models/person";
+import { UserModel } from "../models/user";
 import authorizeRoles from "../middlewares/authorize-roles";
 import authMiddleware from "../middlewares/authorize-token";
 
 const router = express.Router();
 
-router.post(
-  "/",
-  authMiddleware,
-  authorizeRoles(["admin"]),
-  async (req: Request, res: Response) => {
-    try {
-      const { name, last_name, second_last_name, date_of_birth, roles } = req.body;
+router.post("/", authMiddleware, authorizeRoles(["admin"]), async (req: Request, res: Response) => {
+  try {
+      const { name, last_name, second_last_name, date_of_birth, roles, gender } = req.body; // Añadir gender
 
       // Validar que los datos mínimos requeridos estén presentes
-      if (!name || !last_name || !date_of_birth) {
-        return res.status(400).json({ message: "Faltan datos requeridos" });
+      if (!name || !last_name || !date_of_birth || !gender) { // Validar también gender
+          return res.status(400).json({ message: "Faltan datos requeridos" });
       }
 
       // Calcular el full_name
-      const full_name = `${name} ${last_name} ${second_last_name || ''}`.trim();
+      const full_name = `${name} ${last_name} ${second_last_name || ""}`.trim();
 
       // Crear un nuevo documento en la colección "Person"
       const newPerson = new PersonModel({
-        name,
-        last_name,
-        second_last_name,
-        date_of_birth,
-        roles,
-        full_name,  // Asignar el full_name calculado
+          name,
+          last_name,
+          second_last_name,
+          date_of_birth,
+          roles,
+          gender, // Asignar el gender
+          full_name, // Asignar el full_name calculado
       });
 
       // Guardar en la base de datos
       const savedPerson = await newPerson.save();
 
-      // Enviar respuesta exitosa
       return res.status(201).json({
         message: "Persona registrada exitosamente",
         data: savedPerson,
       });
-    } catch (error) {
+  } catch (error) {
       return res.status(500).json({ message: "Hubo un error al registrar la persona", error });
-    }
   }
-);
+});
 
 router.get("/", authMiddleware, authorizeRoles(["admin"]), async (req, res) => {
   try {
@@ -97,25 +93,98 @@ router.get("/", authMiddleware, authorizeRoles(["admin"]), async (req, res) => {
   }
 });
 
-router.get('/:id', authMiddleware, authorizeRoles(["admin"]), async (req, res) => {
-  const personId = req.params.id; // Obtener el ID de los parámetros de la URL
+router.get(
+  "/:id",
+  authMiddleware,
+  authorizeRoles(["admin"]),
+  async (req, res) => {
+    const personId = req.params.id; // Obtener el ID de los parámetros de la URL
 
-  try {
-    // Buscar la persona por ID
-    const person = await PersonModel.findById(personId);
+    try {
+      // Buscar la persona por ID
+      const person = await PersonModel.findById(personId);
 
-    // Verificar si la persona existe
-    if (!person) {
-      return res.status(404).json({ message: "Persona no encontrada" });
+      // Verificar si la persona existe
+      if (!person) {
+        return res.status(404).json({ message: "Persona no encontrada" });
+      }
+
+      // Retornar la persona
+      res.json({ data: person });
+    } catch (error) {
+      res.status(500).json({ message: "Error al obtener la persona", error });
     }
-
-
-    // Retornar la persona
-    res.json({data: person});
-  } catch (error) {
-    res.status(500).json({ message: "Error al obtener la persona", error });
   }
-});
+);
 
+router.put(
+  "/:id",
+  authMiddleware,
+  authorizeRoles(["admin"]),
+  async (req: Request, res: Response) => {
+    const personId = req.params.id;
 
+    const editableFields: string[] = ["name", "last_name", "second_last_name", "date_of_birth", "gender"];
+
+    // Crear un objeto con los campos que vienen en el cuerpo de la solicitud y son editables
+    const updateData: Partial<Record<string, string>> = {};
+    editableFields.forEach((field) => {
+      if (req.body[field] !== undefined) {
+        updateData[field] = req.body[field];
+      }
+    });
+
+    try {
+      const updatedPerson = await PersonModel.findByIdAndUpdate(
+        personId,
+        { $set: updateData },
+        { new: true, runValidators: true }
+      );
+
+      if (!updatedPerson) {
+        return res.status(404).json({ message: "Persona no encontrada" });
+      }
+
+      // Incluir gender en la respuesta
+      res.json({ message: "Persona actualizada correctamente", data: updatedPerson });
+    } catch (error) {
+      res.status(500).json({ message: "Error al actualizar la persona", error });
+    }
+  }
+);
+// Ruta para eliminar persona
+router.delete(
+  "/:id",
+  authMiddleware,
+  authorizeRoles(["admin"]),
+  async (req: Request, res: Response) => {
+    const personId = req.params.id;
+
+    try {
+      // Buscar la persona por su ID
+      const person = await PersonModel.findById(personId);
+
+      if (!person) {
+        return res.status(404).json({ message: "Persona no encontrada" });
+      }
+
+      // Verificar si existe un usuario relacionado con el person_id de la persona
+      const user = await UserModel.findOne({ person_id: personId, status: 'activated' });
+
+      if (user) {
+        return res.status(400).json({
+          message: "No se puede eliminar la persona porque está relacionada con un usuario activo.",
+        });
+      }
+
+      // Marcar la persona como eliminada (cambiar el campo `deleted` a `true`)
+      person.deleted = true;
+      await person.save();
+
+      res.json({ message: "Persona marcada como eliminada correctamente" });
+    } catch (error) {
+      res.status(500).json({ message: "Error al marcar la persona como eliminada", error });
+    }
+  }
+);
 export default router;

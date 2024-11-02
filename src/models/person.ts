@@ -8,6 +8,7 @@ interface IPerson extends Document {
   roles: string[];
   full_name: string;  
   deleted?: boolean;
+  gender?: string;
 }
 
 const PersonSchema = new Schema({
@@ -53,6 +54,10 @@ const PersonSchema = new Schema({
   deleted: {
     type: Boolean,
     default: false,
+  },
+  gender: { 
+    type: String, 
+    required: false 
   },
 },
 {
