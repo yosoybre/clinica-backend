@@ -5,6 +5,7 @@ import personRoutes from './routes/person';
 import userRoutes from "./routes/users";
 import roomRoutes from "./routes/room";
 import patientRoutes from "./routes/patient";
+import doctorRoutes from "./routes/doctor";
 import * as dotenv from 'dotenv';
 import cors from 'cors';
 
@@ -31,6 +32,7 @@ app.use('/api/v1/person', personRoutes);
 app.use("/api/v1/user", userRoutes);
 app.use("/api/v1/room", roomRoutes);
 app.use("/api/v1/patient", patientRoutes);
+app.use("/api/v1/doctor", doctorRoutes);
 
 app.listen(port, () => {
   console.log(`Example app listening at http://localhost:${port}`);
