@@ -9,7 +9,7 @@ const router = express.Router();
 
 router.post("/", authMiddleware, authorizeRoles(["admin"]), async (req: Request, res: Response) => {
     try {
-      const { person_id, blood_type, allergies, observations } = req.body;
+      const { person_id, blood_type, allergies, observations, gender } = req.body;
   
       // Validar que el person_id existe en la colección Person
       const personExists = await PersonModel.findById(person_id);
@@ -27,6 +27,7 @@ router.post("/", authMiddleware, authorizeRoles(["admin"]), async (req: Request,
         blood_type,
         allergies,
         observations,
+        gender,
       });
   
       const savedPatient = await newPatient.save();
