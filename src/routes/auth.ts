@@ -43,7 +43,6 @@ router.post("/register", authMiddleware, authorizeRoles(['admin']), async (req, 
     }
 
     const user = new UserModel({
-      email,
       person_id,
       login_methods,
       ...data,
