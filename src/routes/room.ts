@@ -15,7 +15,7 @@ router.post(
     authorizeRoles(["admin"]),
      async (req: Request, res: Response) => {
     try {
-      const { number, description, status } = req.body;
+      const { number, description } = req.body;
   
       if (!isRoomNumberValid(number)) {
         return res.status(400).json({ message: "El número de la habitación debe estar entre 21 y 51" });
@@ -26,10 +26,10 @@ router.post(
         return res.status(400).json({ message: "Esa habitación ya fue creada." });
       }
   
-      const room = new RoomModel({ number, description, status });
+      const room = new RoomModel({ number, description, status: 'available' });
       await room.save();
   
-      res.status(201).json({ message: "La habitación fue creada de manera exitosa", room });
+      res.status(201).json({ message: "La habitación fue creada de manera exitosa", data: room });
     } catch (error) {
         return res.status(500).json({ message: "Error al obtener habitación", error });
       }
@@ -75,7 +75,6 @@ router.get("/", authMiddleware, authorizeRoles(["admin"]), async (req: Request, 
       data: rooms,
     });
 
-    return res.status(200).json(rooms);
   } catch (error) {
     return res.status(500).json({ message: "Error al obtener habitación", error });
   }
@@ -120,7 +119,7 @@ router.put("/:id", authMiddleware, authorizeRoles(["admin"]), async (req: Reques
     }
     return res.status(200).json({
       message: "Datos de la habitación actualizados con éxito",
-      room: updatedRoom,
+      data: updatedRoom,
     });
   } catch (error) {
     return res.status(400).json({
