@@ -1,14 +1,14 @@
 import "./lib/db";
 import express from "express";
-import authRoutes from './routes/auth';
-import personRoutes from './routes/person';
+import authRoutes from "./routes/auth";
+import personRoutes from "./routes/person";
 import userRoutes from "./routes/users";
 import roomRoutes from "./routes/room";
 import patientRoutes from "./routes/patient";
 import doctorRoutes from "./routes/doctor";
-import * as dotenv from 'dotenv';
-import cors from 'cors';
-
+import catalogsRoutes from "./routes/catalogs";
+import * as dotenv from "dotenv";
+import cors from "cors";
 
 // Cargar las variables de entorno
 dotenv.config();
@@ -20,19 +20,21 @@ app.use(express.json());
 app.use(express.raw({ type: "application/vnd.custom-type" }));
 app.use(express.text({ type: "text/html" }));
 app.use((req, res, next) => {
-  res.set('Cache-Control', 'no-store');
+  res.set("Cache-Control", "no-store");
   next();
 });
 
 // Configurar CORS para permitir solicitudes desde cualquier origen
 app.use(cors()); // TODO: limitar acceso de direcciones
 
-app.use('/api/v1/auth', authRoutes);
-app.use('/api/v1/person', personRoutes);
+app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/person", personRoutes);
 app.use("/api/v1/user", userRoutes);
 app.use("/api/v1/room", roomRoutes);
 app.use("/api/v1/patient", patientRoutes);
 app.use("/api/v1/doctor", doctorRoutes);
+app.use("/api/v1/catalog", catalogsRoutes);
+
 
 app.listen(port, () => {
   console.log(`Example app listening at http://localhost:${port}`);

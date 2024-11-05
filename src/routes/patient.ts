@@ -41,4 +41,26 @@ router.post("/", authMiddleware, authorizeRoles(["admin"]), async (req: Request,
     }
   });
 
+  // Obtener un doctor por ID
+router.get(
+  "/:id",
+  authMiddleware,
+  authorizeRoles(["admin"]),
+  async (req: Request, res: Response) => {
+    const { id } = req.params;
+
+    try {
+      const patient = await PatientModel.findById(id).populate("person_id");
+
+      if (!patient) {
+        return res.status(404).json({ message: "Paciente no encontrado" });
+      }
+
+      res.json(patient);
+    } catch (error) {
+      res.status(500).json({ message: "Error al obtener el paciente", error });
+    }
+  }
+);
+
 export default router;
