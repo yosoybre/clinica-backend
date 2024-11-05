@@ -7,8 +7,10 @@ import roomRoutes from "./routes/room";
 import patientRoutes from "./routes/patient";
 import doctorRoutes from "./routes/doctor";
 import catalogsRoutes from "./routes/catalogs";
-import * as dotenv from "dotenv";
-import cors from "cors";
+import admissionRoutes from "./routes/admission";
+import * as dotenv from 'dotenv';
+import cors from 'cors';
+
 
 // Cargar las variables de entorno
 dotenv.config();
@@ -34,7 +36,7 @@ app.use("/api/v1/room", roomRoutes);
 app.use("/api/v1/patient", patientRoutes);
 app.use("/api/v1/doctor", doctorRoutes);
 app.use("/api/v1/catalog", catalogsRoutes);
-
+app.use("/api/v1/admission", admissionRoutes);
 
 app.listen(port, () => {
   console.log(`Example app listening at http://localhost:${port}`);
