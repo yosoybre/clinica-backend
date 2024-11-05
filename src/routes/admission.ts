@@ -5,48 +5,65 @@ import { DoctorModel } from "../models/doctor";
 import { RoomModel } from "../models/room";
 import authMiddleware from "../middlewares/authorize-token";
 import authorizeRoles from "../middlewares/authorize-roles";
+import mongoose, { Types } from "mongoose";
 
 const router = express.Router();
 
 // POST /admission/:patientId - Registrar una nueva admisión
 router.post(
-  "/:patientId",
+  "/admission/:patientId",
   authMiddleware,
   authorizeRoles(["admin"]),
   async (req: Request, res: Response) => {
     try {
       const { patientId } = req.params;
-      const { doctor_id, room_id, admissioned_at, admissioned_time, reason, observations } = req.body;
+      const {
+        doctor_id,
+        room_id,
+        admissioned_at,
+        admissioned_time,
+        reason,
+        observations,
+      } = req.body;
 
-      // Verificar que el paciente exista
+      // Verificar que el paciente exista y que el ID sea válido
+      if (!Types.ObjectId.isValid(patientId)) {
+        return res.status(400).json({ message: "ID de paciente no válido." });
+      }
       const patient = await PatientModel.findById(patientId);
       if (!patient) {
         return res.status(404).json({ message: "Paciente no encontrado." });
       }
 
-      // Verificar que no tenga una admisión activa
-      const activeAdmission = await AdmissionModel.findOne({ patient_id: patientId, status: "active" });
-      if (activeAdmission) {
-        return res.status(400).json({ message: "El paciente ya tiene una admisión activa." });
+      // Verificar que el doctor exista y que el ID sea válido
+      if (!Types.ObjectId.isValid(doctor_id)) {
+        return res.status(400).json({ message: "ID de doctor no válido." });
       }
-
-      // Verificar que el doctor exista
       const doctor = await DoctorModel.findById(doctor_id);
       if (!doctor) {
         return res.status(404).json({ message: "Doctor no encontrado." });
       }
 
-      // Verificar que la habitación exista y esté disponible
+      // Verificar que la habitación exista, esté disponible y que el ID sea válido
+      if (!Types.ObjectId.isValid(room_id)) {
+        return res.status(400).json({ message: "ID de habitación no válido." });
+      }
       const room = await RoomModel.findById(room_id);
       if (!room) {
         return res.status(404).json({ message: "Habitación no encontrada." });
       }
 
-      const roomOccupied = await AdmissionModel.findOne({ room_id, status: "active" });
-      if (roomOccupied) {
-        return res.status(400).json({ message: "La habitación ya está ocupada por otra admisión activa." });
+      const roomAvailable = await RoomModel.findOne({
+        _id:room_id,
+        status: "available",
+      });
+      if (!roomAvailable) {
+        return res
+          .status(400)
+          .json({
+            message: "La habitación ya está ocupada por otro paciente.",
+          });
       }
-
       // Crear la nueva admisión
       const newAdmission = new AdmissionModel({
         patient_id: patientId,
@@ -60,6 +77,7 @@ router.post(
       });
 
       const savedAdmission = await newAdmission.save();
+      await RoomModel.findByIdAndUpdate(room_id, {status:'occuped'});
 
       res.status(201).json({
         message: "Admisión creada exitosamente",
@@ -71,5 +89,38 @@ router.post(
     }
   }
 );
+// DELTE /patient/discharge/:admissionId - Marcar la admisión como eliminada
+router.delete(
+  "/discharge/:admissionId",
+  authMiddleware,
+  authorizeRoles(["admin"]),
+  async (req: Request, res: Response) => {
+    const { admissionId } = req.params;
 
+    try {
+      // Verificar si la admisión existe
+      const admission = await AdmissionModel.findById(admissionId);
+      if (!admission) {
+        return res.status(404).json({ message: "Admisión no encontrada." });
+      }
+
+       // Verificar si el paciente ya fue dado de alta
+       if (admission.status === "finished") {
+        return res.status(400).json({ message: "El paciente ya fue dado de alta." });
+      }
+
+
+      // Actualizar el estado de la admisión
+      admission.status = "finished"; // Cambia a "finished" o el valor que prefieras
+      await admission.save();
+      await RoomModel.findByIdAndUpdate(admission.room_id, {status:'available'});
+
+
+      res.status(200).json({ message: "Paciente dado de alta.", admission });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ message: "Error al dar de alta al paciente." });
+    }
+  }
+);
 export default router;

@@ -8,7 +8,7 @@ interface IAdmission extends Document {
   admissioned_time?: string;
   reason: string;
   observations?: string;
-  status: "active" | "finished";
+  status: "active" | "finished"| 'deleted';
 }
 
 const AdmissionSchema = new Schema<IAdmission>(
@@ -28,21 +28,15 @@ const AdmissionSchema = new Schema<IAdmission>(
       ref: "Room",
       required: true,
     },
-    admissioned_at: {
-      type: Date,
-      validate: {
-        validator: function (value: Date) {
-          return value <= new Date(); // La fecha no puede ser en el futuro
-        },
-        message: "La fecha de admisión no puede ser mayor a la fecha actual.",
-      },
-    },
+    admissioned_at: { type: String, required: true },
     admissioned_time: {
-      type: String, // Puede ser tipo `String` en formato "HH:mm" o `Date`
+      type: String,
+      required: true,
       validate: {
-        validator: function (value: string) {
-          const currentTime = new Date().toISOString().slice(11, 16); // HH:mm formato actual
-          return value <= currentTime;
+        validator: function (this: any, value: string): boolean {
+          const admissionedAt = this.admissioned_at; 
+          const admissionDateTime = new Date(`${admissionedAt}T${value}:00`);
+          return admissionDateTime <= new Date(); 
         },
         message: "La hora de admisión no puede ser mayor a la hora actual.",
       },
@@ -57,11 +51,11 @@ const AdmissionSchema = new Schema<IAdmission>(
       required: false,
       trim: true,
     },
-    status: {
-      type: String,
-      enum: ["active", "finished"],
-      default: "active",
-    },
+    status: { 
+      type: String, 
+      enum: ['active', 'finished', 'deleted'], 
+      default: 'active' 
+    } 
   },
   {
     timestamps: true, // createdAt y updatedAt

@@ -34,7 +34,7 @@ app.use("/api/v1/user", userRoutes);
 app.use("/api/v1/room", roomRoutes);
 app.use("/api/v1/patient", patientRoutes);
 app.use("/api/v1/doctor", doctorRoutes);
-app.use("/api/v1/admission", admissionRoutes);
+app.use("/api/v1/patient", admissionRoutes);
 
 app.listen(port, () => {
   console.log(`Example app listening at http://localhost:${port}`);
