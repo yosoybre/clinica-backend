@@ -63,5 +63,38 @@ router.get(
     }
   }
 );
+  router.put("/:id", authMiddleware,
+    authorizeRoles(["admin"]),
+    async (req: Request, res: Response) => {
+      const patientId = req.params.id;
+
+      const editableFields: string[] = ["blood_type", "allergies", "observations", "gender"];
+
+      //Crear un objeto con los campos que vienen en el cuerpo de la solicitud y que son editrables.
+      const updateData: Partial<Record<string, string>> = {};
+      editableFields.forEach((field) => {
+        if(req.body[field] !== undefined){
+          updateData[field] = req.body[field];
+        }
+      });
+
+      try{
+        const updatePatient = await PatientModel.findByIdAndUpdate(
+          patientId,
+          { $set: updateData},
+          { new: true, runValidators: true}
+        );
+
+        if(!updatePatient) {
+          return res.status(404).json({ message: "Paciente no encontrado"});
+        } 
+        
+        
+        res.json({ message: "Información del paciente actualizada de manera exitosa", data: updatePatient});
+      } catch(error) {
+          res.status(500).json({ message: "Error al actualizar la información del paciente", error});
+        }
+      }
+  );
 
 export default router;
