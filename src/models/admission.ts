@@ -15,12 +15,12 @@ const AdmissionSchema = new Schema<IAdmission>(
   {
     patient_id: {
       type: Schema.Types.ObjectId,
-      ref: "Patient",
+      ref: "Person",
       required: true,
     },
     doctor_id: {
       type: Schema.Types.ObjectId,
-      ref: "Doctor",
+      ref: "Person",
       required: true,
     },
     room_id: {
@@ -32,14 +32,14 @@ const AdmissionSchema = new Schema<IAdmission>(
     admissioned_time: {
       type: String,
       required: true,
-      validate: {
+      /*validate: {
         validator: function (this: any, value: string): boolean {
           const admissionedAt = this.admissioned_at; 
           const admissionDateTime = new Date(`${admissionedAt}T${value}:00`);
           return admissionDateTime <= new Date(); 
         },
         message: "La hora de admisión no puede ser mayor a la hora actual.",
-      },
+      },*/
     },
     reason: {
       type: String,
