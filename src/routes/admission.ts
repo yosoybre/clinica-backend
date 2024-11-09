@@ -136,33 +136,55 @@ router.get(
         limit = "10",
         sortBy,
         order = "asc",
-        search = ''
+        search = "",
       } = req.query;
 
       // Convertir a números
       const pageNumber = parseInt(page as string, 10);
       const limitNumber = parseInt(limit as string, 10);
 
-      // Parsear los filtros y construir el objeto de consulta
-      const query: any = { $and: [ {status: { $ne: "deleted" }}] };
-
-      // Si hay un término de búsqueda, agregar condiciones de búsqueda parcial
-      /*if (search) {
-        query.$or = [
-          { 'patient_id.full_name': { $regex: search, $options: 'i' } }, // Búsqueda parcial en nombre del paciente
-          { 'doctor_id.full_name': { $regex: search, $options: 'i' } },   // Búsqueda parcial en nombre del doctor
-          { 'room_id.number': { $regex: search, $options: 'i' } },        // Búsqueda parcial en número de habitación
-        ];
-        console.log(query)
-      }*/
+      // Construir el objeto de consulta
+      const query: any = { status: { $ne: "deleted" } };
 
       // Construir el objeto de ordenamiento
       const sort: any = {};
       if (sortBy) {
-        sort[`${sortBy}`] = order === "desc" ? -1 : 1; // -1 para descendente, 1 para ascendente
+        sort[`${sortBy}`] = order === "desc" ? -1 : 1;
       }
 
+      // Consulta de IDs de admisiones paginada
       const admissions = await AdmissionModel.find(query)
+        .populate({
+          path: "patient_id",
+          select: "full_name",
+          match: search ? { full_name: new RegExp(search as string, "i") } : {}, // Aplicar filtro solo si search existe
+        })
+        .populate({
+          path: "doctor_id",
+          select: "full_name",
+          match: search ? { full_name: new RegExp(search as string, "i") } : {},
+        })
+        .populate({
+          path: "room_id",
+          select: "number",
+          match: search ? { number: new RegExp(search as string, "i") } : {},
+        })
+        .sort(sort)
+        .skip((pageNumber - 1) * limitNumber)
+        .limit(limitNumber)
+        .exec();
+
+      // Filtrar admisiones donde no haya coincidencia en el populate
+      const filteredAdmissionsIds = admissions
+        .filter(
+          (admission) =>
+            admission.patient_id || admission.doctor_id || admission.room_id
+        )
+        .map((admission) => admission._id);
+
+      const paginatedAdmissions = await AdmissionModel.find({
+        _id: { $in: filteredAdmissionsIds },
+      })
         .populate({
           path: "patient_id",
           select: "full_name",
@@ -175,18 +197,18 @@ router.get(
           path: "room_id",
           select: "number",
         })
-        .sort(sort)
-        .skip((pageNumber - 1) * limitNumber)
-        .limit(limitNumber).exec()
+        .exec();
 
-      const total = await AdmissionModel.countDocuments(query);
-      const totalPages = Math.ceil(total / limitNumber);
+      const totalAdmissions = await AdmissionModel.countDocuments({
+        user_id: { $in: filteredAdmissionsIds },
+      });
+      const totalPages = Math.ceil(totalAdmissions / limitNumber);
 
       return res.json({
-        total_items: total,
+        total_items: totalAdmissions,
         total_pages: totalPages,
         current_page: pageNumber,
-        data: admissions,
+        data: paginatedAdmissions,
       });
     } catch (error) {
       return res
@@ -196,5 +218,34 @@ router.get(
   }
 );
 
+router.get(
+  "/:id",
+  authMiddleware,
+  authorizeRoles(["admin"]),
+  async (req: Request, res: Response) => {
+    const { id } = req.params;
+
+    try {
+      const admission = await AdmissionModel.findById(id);
+
+      if (!admission) {
+        return res.status(404).json({ message: "Doctor no encontrado" });
+      }
+
+      const patient = await PersonModel.findById(admission.patient_id);
+      const doctor = await PersonModel.findById(admission.doctor_id);
+      const room = await RoomModel.findById(admission.room_id);
+
+      res.json({
+        ...admission.toJSON(),
+        patient,
+        doctor,
+        room,
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Error al obtener el doctor", error });
+    }
+  }
+);
 
 export default router;
