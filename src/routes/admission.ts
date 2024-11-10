@@ -119,7 +119,6 @@ router.delete(
 
       res.status(200).json({ message: "Paciente dado de alta.", admission });
     } catch (error) {
-      console.error(error);
       res.status(500).json({ message: "Error al dar de alta al paciente." });
     }
   }
@@ -137,6 +136,7 @@ router.get(
         sortBy,
         order = "asc",
         search = "",
+        filters = "{}",
       } = req.query;
 
       // Convertir a números
@@ -144,7 +144,10 @@ router.get(
       const limitNumber = parseInt(limit as string, 10);
 
       // Construir el objeto de consulta
-      const query: any = { status: { $ne: "deleted" } };
+      const query: any = {
+        status: { $ne: "deleted" },
+        ...JSON.parse(filters as string),
+      };
 
       // Construir el objeto de ordenamiento
       const sort: any = {};
