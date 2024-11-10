@@ -9,6 +9,8 @@ interface IAdmission extends Document {
   reason: string;
   observations?: string;
   status: "active" | "finished"| 'deleted';
+  finished_at?: Date; 
+  finished_time?: string;
 }
 
 const AdmissionSchema = new Schema<IAdmission>(
@@ -55,6 +57,14 @@ const AdmissionSchema = new Schema<IAdmission>(
       type: String, 
       enum: ['active', 'finished', 'deleted'], 
       default: 'active' 
+    } ,
+    finished_at: { 
+      type: Date, 
+      required: false 
+    },  
+    finished_time: { 
+      type: String, 
+      required: false 
     } 
   },
   {

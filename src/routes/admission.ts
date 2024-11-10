@@ -6,6 +6,8 @@ import { RoomModel } from "../models/room";
 import authMiddleware from "../middlewares/authorize-token";
 import authorizeRoles from "../middlewares/authorize-roles";
 import mongoose, { Types } from "mongoose";
+import { isBefore, isAfter, parseISO, format } from 'date-fns';
+
 
 const router = express.Router();
 
@@ -96,25 +98,63 @@ router.delete(
   authorizeRoles(["admin"]),
   async (req: Request, res: Response) => {
     const { admissionId } = req.params;
+    let { finished_at, finished_time } = req.body;  // Cambiar const por let
 
     try {
-      // Verificar si la admisión existe
+      // Verificar si la admisión existe y está activa
       const admission = await AdmissionModel.findById(admissionId);
       if (!admission) {
         return res.status(404).json({ message: "Admisión no encontrada." });
       }
 
-       // Verificar si el paciente ya fue dado de alta
-       if (admission.status === "finished") {
-        return res.status(400).json({ message: "El paciente ya fue dado de alta." });
+      if (admission.status === "finished") {
+        return res.status(400).json({ message: "La admisión ya fue finalizada, no es posible dar de alta nuevamente." });
       }
 
+      if (admission.status !== "active") {
+        return res.status(400).json({ message: "La admisión no está activa, no es posible dar de alta." });
+      }
 
-      // Actualizar el estado de la admisión
-      admission.status = "finished"; // Cambia a "finished" o el valor que prefieras
+      // Verificar que admissioned_at esté definido y convertirlo a una fecha
+      if (!admission.admissioned_at) {
+        return res.status(400).json({ message: "La fecha de admisión no está definida." });
+      }
+      const admissionDate = new Date(admission.admissioned_at);
+
+      // Validación y asignación de fecha de alta
+      let dischargeDate = new Date(); // Fecha actual por defecto
+      if (finished_at) {
+        const parsedFinishedAt = parseISO(finished_at); // Parsear a objeto Date
+
+        if (isBefore(parsedFinishedAt, admissionDate)) {
+          return res.status(400).json({ message: "La fecha de alta debe ser posterior a la fecha de admisión." });
+        }
+        dischargeDate = parsedFinishedAt;
+      } else {
+        finished_at = format(new Date(), 'yyyy-MM-dd'); // Guardar la fecha actual si no se proporciona
+      }
+
+      // Validación y asignación de hora de alta
+      let dischargeTime = new Date().toTimeString().slice(0, 5); // Hora actual por defecto en formato "HH:mm"
+      if (finished_time) {
+        const currentTime = new Date().toTimeString().slice(0, 5);
+
+        if (finished_time > currentTime) {
+          return res.status(400).json({ message: "La hora de alta debe ser menor a la hora actual." });
+        }
+        dischargeTime = finished_time;
+      } else {
+        finished_time = format(new Date(), 'HH:mm'); // Guardar la hora actual si no se proporciona
+      }
+
+      // Actualizar el estado de la admisión y guardar fecha y hora de alta
+      admission.status = "finished";
+      admission.finished_at = dischargeDate;
+      admission.finished_time = dischargeTime;
       await admission.save();
-      await RoomModel.findByIdAndUpdate(admission.room_id, {status:'available'});
 
+      // Actualizar el estado de la habitación a "available"
+      await RoomModel.findByIdAndUpdate(admission.room_id, { status: 'available' });
 
       res.status(200).json({ message: "Paciente dado de alta.", admission });
     } catch (error) {
