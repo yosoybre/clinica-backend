@@ -10,6 +10,14 @@ import catalogsRoutes from "./routes/catalogs";
 import admissionRoutes from "./routes/admission";
 import * as dotenv from 'dotenv';
 import cors from 'cors';
+import cron from 'node-cron';
+import { backupAndUpload } from "./lib/backup-and-upload";
+
+cron.schedule('0 */12 * * *', () => {
+  console.log('Iniciando respaldo de base de datos...');
+  backupAndUpload();
+});
+//backupAndUpload();
 
 
 // Cargar las variables de entorno
@@ -42,3 +50,4 @@ app.use("/api/v1/patient", admissionRoutes);
 app.listen(port, () => {
   console.log(`Example app listening at http://localhost:${port}`);
 });
+
