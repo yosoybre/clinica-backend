@@ -54,6 +54,6 @@ const PatientSchema = new Schema(
 );
 
 // Conversión a `unknown` antes de convertir a `IPatient`
-const PatientModel = model<IPatient>("Patient", PatientSchema) as unknown as typeof model;
+const PatientModel = model<IPatient>("Patient", PatientSchema);
 
 export { PatientModel, IPatient };

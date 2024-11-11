@@ -1,7 +1,7 @@
 import express, { Request, Response } from "express";
-import { UserModel } from "../models/user";
 import authorizeRoles from "../middlewares/authorize-roles";
 import authMiddleware from "../middlewares/authorize-token";
+import { UserModel } from "../models/user";
 
 const router = express.Router();
 

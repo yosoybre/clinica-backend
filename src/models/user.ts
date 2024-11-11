@@ -62,6 +62,6 @@ const UserSchema = new Schema(
 );
 
 // Conversión explícita a `unknown` si es necesario
-const UserModel = model<IUser>("User", UserSchema) as unknown as typeof model;
+const UserModel = model<IUser>("User", UserSchema);
 
 export { UserModel, IUser };
