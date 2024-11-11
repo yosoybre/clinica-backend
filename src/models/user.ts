@@ -22,7 +22,6 @@ const UserSchema = new Schema(
     },
     email: {
       type: String,
-      unique: true,
       match: [
         /^\S+@\S+\.\S+$/,
         "Por favor introduce un correo electrónico válido.",

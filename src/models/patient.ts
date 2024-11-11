@@ -18,10 +18,6 @@ const PatientSchema = new Schema(
       ref: "Person",
       required: true,
     },
-    date_of_birth: {              // Asegurarse de que date_of_birth esté presente en el esquema
-      type: Date,
-      required: true,
-    },
     blood_type: {
       type: String,
       required: true,

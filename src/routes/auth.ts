@@ -12,52 +12,70 @@ const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET;
 
 // Registro
-router.post("/register", authMiddleware, authorizeRoles(['admin']), async (req, res) => {
-  const { email, person_id, login_methods } = req.body;
+router.post(
+  "/register",
+  authMiddleware,
+  authorizeRoles(["admin"]),
+  async (req, res) => {
+    const { person_id, login_methods } = req.body;
 
-  try {
+    try {
+      const { data, status, message } = await checkLoginMethodsOnRegister(
+        req.body
+      );
 
-    const { data, status, message } = await checkLoginMethodsOnRegister(
-      req.body
-    );
+      if (!status) {
+        return res.status(401).json({
+          message,
+        });
+      }
 
-    if (!status) {
-      return res.status(401).json({
-        message,
+      const person = await PersonModel.findOne({
+        _id: person_id,
+        $or: [{ deleted: { $exists: false } }, { deleted: false }],
       });
-    }
 
-    const person = await PersonModel.findOne({
-      _id: person_id,
-      $or: [
-        { deleted: { $exists: false } },
-        { deleted: false }
-      ]
-    });
+      if (!person) {
+        return res.status(401).json({
+          message:
+            "No es posible registrar al usuario porque la persona no existe",
+        });
+      }
 
-    if (!person) {
-      return res.status(401).json({
-        message:
-          "No es posible registrar al usuario porque la persona no existe",
+      let userExists;
+
+      if (data.email) {
+        userExists = await UserModel.findOne({ email: data.email });
+      }
+
+      if (!userExists && data.code) {
+        userExists = await UserModel.findOne({ code: data.code });
+      }
+
+      if (userExists) {
+        return res
+          .status(500)
+          .json({ message: "Ya existe un usuario con esas credenciales" });
+      }
+
+      const user = new UserModel({
+        person_id,
+        login_methods,
+        ...data,
       });
+      await user.save();
+
+      await PersonModel.findByIdAndUpdate(person_id, {
+        $addToSet: { roles: "user" },
+      });
+
+      res.status(201).json({ message: "Usuario registrado" });
+    } catch (error) {
+      console.log(error);
+      res.status(500).json({ message: "Error en el registro", error });
     }
-
-    const user = new UserModel({
-      person_id,
-      login_methods,
-      ...data,
-    });
-    await user.save();
-
-    await PersonModel.findByIdAndUpdate(person_id, {
-      $addToSet: { roles: "user" },
-    });
-
-    res.status(201).json({ message: "Usuario registrado" });
-  } catch (error) {
-    res.status(500).json({ message: "Error en el registro", error });
   }
-});
+);
 
 // Inicio de sesión
 router.post("/login", async (req, res) => {
@@ -67,13 +85,13 @@ router.post("/login", async (req, res) => {
     let user;
 
     if (method === "code") {
-      user = await UserModel.findOne({ code, status: 'activated' });
+      user = await UserModel.findOne({ code, status: "activated" });
 
       if (!user || !user.login_methods.includes("code")) {
         return res.status(401).json({ message: "Usuario no autorizado" });
       }
     } else if (method === "credentials") {
-      user = await UserModel.findOne({ email, status: 'activated' });
+      user = await UserModel.findOne({ email, status: "activated" });
       if (!user || !user.login_methods.includes("credentials")) {
         return res.status(401).json({ message: "Usuario no autorizado" });
       }
@@ -110,7 +128,6 @@ router.post("/login", async (req, res) => {
   }
 });
 
-
 router.get("/profile", authMiddleware, async (req, res) => {
   try {
     // @ts-ignore
@@ -131,14 +148,12 @@ router.get("/profile", authMiddleware, async (req, res) => {
     // Responder con el objeto en el formato solicitado
     res.json({
       person: person,
-      user: user
+      user: user,
     });
   } catch (error) {
     res.status(500).json({ message: "Error al obtener el perfil", error });
   }
 });
-
-
 
 const checkLoginMethodsOnRegister = async ({
   login_methods,
@@ -193,10 +208,76 @@ const checkLoginMethodsOnRegister = async ({
       });
     }
 
-    data = {...data, code };
+    data = { ...data, code };
   }
 
   return Promise.resolve({ status: true, data });
 };
+
+
+router.post("/:personId/role", async (req, res) => {
+  try {
+    const { personId } = req.params;
+    const { role } = req.body;
+
+    // Verificar que se proporciona el rol
+    if (!role) {
+      return res.status(400).json({ message: "El rol es necesario." });
+    }
+
+    // Buscar el usuario por ID
+    const person = await PersonModel.findById(personId);
+    if (!person) {
+      return res.status(404).json({ message: "Persona no encontrada." });
+    }
+
+    // Verificar si el rol ya existe en el array `login_methods`
+    if (person.roles.includes(role)) {
+      return res.status(400).json({ message: "El rol ya existe en el usuario." });
+    }
+
+    // Agregar el rol al array `login_methods` y guardar los cambios
+    person.roles.push(role);
+    await person.save();
+
+    return res.status(200).json({ message: "Rol agregado exitosamente." });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: "Error al agregar el rol al usuario." });
+  }
+});
+
+router.put("/:personId/role", async (req, res) => {
+  try {
+    const { personId } = req.params;
+    const { role } = req.body;
+
+    // Verificar que se proporciona el rol
+    if (!role) {
+      return res.status(400).json({ message: "El rol es necesario." });
+    }
+
+    // Buscar el usuario por ID
+    const person = await PersonModel.findById(personId);
+    if (!person) {
+      return res.status(404).json({ message: "Persona no encontrada." });
+    }
+
+    // Verificar si el rol existe en el array `login_methods`
+    if (!person.roles.includes(role)) {
+      return res.status(400).json({ message: "El rol no existe en el usuario." });
+    }
+
+    // Eliminar el rol del array `login_methods` y guardar los cambios
+    person.roles = person.roles.filter((r) => r !== role);
+    await person.save();
+
+    return res.status(200).json({ message: "Rol eliminado exitosamente." });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: "Error al eliminar el rol del usuario." });
+  }
+});
+
 
 export default router;

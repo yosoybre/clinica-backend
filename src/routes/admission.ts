@@ -78,20 +78,19 @@ router.post(
       });
 
       const savedAdmission = await newAdmission.save();
-      await RoomModel.findByIdAndUpdate(room_id, { status: "occuped" });
+      await RoomModel.findByIdAndUpdate(room_id, { status: "occupied" });
 
       res.status(201).json({
         message: "Admisión creada exitosamente",
-        admission: savedAdmission,
+        data: savedAdmission,
       });
     } catch (error) {
-      console.error(error);
       res.status(500).json({ message: "Error al crear la admisión" });
     }
   }
 );
 // DELTE /patient/discharge/:admissionId - Marcar la admisión como eliminada
-router.delete(
+router.put(
   "/discharge/:admissionId",
   authMiddleware,
   authorizeRoles(["admin"]),
@@ -138,9 +137,9 @@ router.delete(
       if (finished_time) {
         const currentTime = new Date().toTimeString().slice(0, 5);
 
-        if (finished_time > currentTime) {
+        /*if (finished_time > currentTime) {
           return res.status(400).json({ message: "La hora de alta debe ser menor a la hora actual." });
-        }
+        }*/
         dischargeTime = finished_time;
       } else {
         finished_time = format(new Date(), 'HH:mm'); // Guardar la hora actual si no se proporciona
@@ -155,7 +154,7 @@ router.delete(
       // Actualizar el estado de la habitación a "available"
       await RoomModel.findByIdAndUpdate(admission.room_id, { status: 'available' });
 
-      res.status(200).json({ message: "Paciente dado de alta.", admission });
+      res.status(200).json({ message: "Paciente dado de alta.", data: admission });
     } catch (error) {
       res.status(500).json({ message: "Error al dar de alta al paciente." });
     }

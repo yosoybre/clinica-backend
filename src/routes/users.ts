@@ -10,15 +10,45 @@ const generateCode = (): string => {
   return Math.floor(100000 + Math.random() * 900000).toString(); // Genera un número entre 100000 y 999999
 };
 
-router.get("/code", authMiddleware, authorizeRoles(['admin']), async (req: Request, res: Response) => {
-  try {
-    const code = generateCode(); // Genera un código sin verificar en la base de datos
-    return res.status(200).json({ code });
-  } catch (error) {
-    console.error("Error generating code:", error);
-    return res.status(500).json({ error: "Error generating code" });
+router.post(
+  "/code/validate",
+  authMiddleware,
+  authorizeRoles(["admin"]),
+  async (req: Request, res: Response) => {
+    try {
+      const { code } = req.body;
+
+      const user = await UserModel.findOne({ code });
+
+      if (user) {
+        return res.status(200).json({ valid: false });
+      }
+
+      return res.status(200).json({ valid: true });
+    } catch (error) {
+      return res.status(500).json({ error: "Error checking code" });
+    }
   }
-});
+);
+
+/**
+ * Revisa si el código está disponible
+ */
+router.get(
+  "/code",
+  authMiddleware,
+  authorizeRoles(["admin"]),
+  async (req: Request, res: Response) => {
+    try {
+      const code = generateCode(); // Genera un código sin verificar en la base de datos
+      return res.status(200).json({ code });
+    } catch (error) {
+      console.error("Error generating code:", error);
+      return res.status(500).json({ error: "Error generating code" });
+    }
+  }
+);
+
 router.get("/", authMiddleware, authorizeRoles(["admin"]), async (req, res) => {
   try {
     const {
@@ -43,12 +73,11 @@ router.get("/", authMiddleware, authorizeRoles(["admin"]), async (req, res) => {
       // @ts-ignore
       sort[sortBy] = order === "desc" ? -1 : 1; // -1 para descendente, 1 para ascendente
     }
-    
 
     // Obtener la lista de personas paginadas y ordenadas
     // @ts-ignore
     const users = await UserModel.find(query)
-      .sort(sort) 
+      .sort(sort)
       .skip((pageNumber - 1) * limitNumber) // Saltar los resultados de las páginas anteriores
       .limit(limitNumber); // Limitar la cantidad de resultados devueltos
 
@@ -95,7 +124,5 @@ router.get(
     }
   }
 );
-
-
 
 export default router;
