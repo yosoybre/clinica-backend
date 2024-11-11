@@ -21,7 +21,7 @@ router.post(
         return res.status(400).json({ message: "El número de la habitación debe estar entre 21 y 51" });
       }
   
-      const existingRoom = await RoomModel.findOne({ number });
+      const existingRoom = await RoomModel.findOne({ number, status: { $ne: "deleted" } });
       if (existingRoom) {
         return res.status(400).json({ message: "Esa habitación ya fue creada." });
       }
@@ -31,6 +31,7 @@ router.post(
   
       res.status(201).json({ message: "La habitación fue creada de manera exitosa", data: room });
     } catch (error) {
+      //console.log(error);
         return res.status(500).json({ message: "Error al obtener habitación", error });
       }
   });
@@ -148,9 +149,11 @@ router.delete("/:id", authMiddleware, authorizeRoles(["admin"]), async (req: Req
       });
     }
 
-    await RoomModel.findByIdAndDelete(id);
+    room.status = "deleted";
+    await room.save();
+
     return res.status(200).json({
-      message: "Habitación eliminada de manera exitosa",
+      message: "Habitación marcada como eliminada de manera exitosa",
     });
   } catch (error) {
     return res.status(500).json({
