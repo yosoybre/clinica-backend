@@ -21,10 +21,12 @@ router.post(
         date_of_birth,
         roles,
         gender,
+        phone,
+        address,
       } = req.body; // Añadir gender
 
       // Validar que los datos mínimos requeridos estén presentes
-      if (!name || !last_name || !date_of_birth || !gender) {
+      if (!name || !last_name || !date_of_birth || !gender || !phone ||!address) {
         // Validar también gender
         return res.status(400).json({ message: "Faltan datos requeridos" });
       }
@@ -39,8 +41,10 @@ router.post(
         second_last_name,
         date_of_birth,
         roles,
-        gender, // Asignar el gender
-        full_name, // Asignar el full_name calculado
+        gender,
+        full_name, 
+        phone,
+        address,
       });
 
       // Guardar en la base de datos
