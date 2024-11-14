@@ -7,7 +7,7 @@ import authMiddleware from "../middlewares/authorize-token";
 
 const router = express.Router();
 
-router.post("/", authMiddleware, authorizeRoles(["admin"]), async (req: Request, res: Response) => {
+router.post("/", authMiddleware, authorizeRoles(["admin", 'receptionist']), async (req: Request, res: Response) => {
     try {
       const { person_id, blood_type, allergies, observations, gender } = req.body;
   
@@ -46,7 +46,7 @@ router.post("/", authMiddleware, authorizeRoles(["admin"]), async (req: Request,
 router.get(
   "/:id",
   authMiddleware,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", 'receptionist']),
   async (req: Request, res: Response) => {
     const { id } = req.params;
 
@@ -64,7 +64,7 @@ router.get(
   }
 );
   router.put("/:id", authMiddleware,
-    authorizeRoles(["admin"]),
+    authorizeRoles(["admin", 'receptionist']),
     async (req: Request, res: Response) => {
       const patientId = req.params.id;
 

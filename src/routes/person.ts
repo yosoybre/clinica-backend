@@ -11,7 +11,7 @@ const router = express.Router();
 router.post(
   "/",
   authMiddleware,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", 'receptionist']),
   async (req: Request, res: Response) => {
     try {
       const {
@@ -58,7 +58,7 @@ router.post(
   }
 );
 
-router.get("/", authMiddleware, authorizeRoles(["admin"]), async (req, res) => {
+router.get("/", authMiddleware, authorizeRoles(["admin", 'receptionist']), async (req, res) => {
   try {
     const {
       page = "1",
@@ -113,7 +113,7 @@ router.get("/", authMiddleware, authorizeRoles(["admin"]), async (req, res) => {
 router.get(
   "/:id",
   authMiddleware,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", 'receptionist']),
   async (req, res) => {
     const personId = req.params.id; // Obtener el ID de los parámetros de la URL
 
@@ -137,7 +137,7 @@ router.get(
 router.get(
   "/:id/:relationRole",
   authMiddleware,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", 'receptionist']),
   async (req, res) => {
     const personId = req.params.id; // Obtener el ID de los parámetros de la URL
     const role = req.params.relationRole;
@@ -175,7 +175,7 @@ router.get(
 router.put(
   "/:id",
   authMiddleware,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", 'receptionist']),
   async (req: Request, res: Response) => {
     const personId = req.params.id;
 

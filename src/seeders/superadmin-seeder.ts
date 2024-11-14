@@ -31,11 +31,12 @@ const seedSuperadmin = async () => {
       last_name: "Admin",
       second_last_name: " ",
       date_of_birth: new Date("1990-05-20"),
-      roles: ["admin", "user"]
+      roles: ["admin", "user"],
+      gender: 'female',
     });
 
     // Encriptar la contraseña antes de guardarla en el usuario
-    const hashedPassword = await bcrypt.hash("superadmin123", 10);
+    const hashedPassword = await bcrypt.hash("951753", 10);
 
     const user = await UserModel.create({
       person_id: person._id, 
