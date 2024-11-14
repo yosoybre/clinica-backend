@@ -4,13 +4,16 @@ interface IPerson extends Document {
   name: string;
   last_name: string;
   second_last_name?: string;
-  date_of_birth: Date;  // Cambiado a Date, para que sea compatible con el tipo de Mongoose
+  date_of_birth: Date; 
   roles: string[];
   full_name: string;
   deleted?: boolean;
   gender?: string;
-  created_by?: Types.ObjectId;  // Usando ObjectId si es un identificador de usuario
-  updated_by?: Types.ObjectId;  // Lo mismo aquí
+  created_by?: Types.ObjectId;  
+  updated_by?: Types.ObjectId;  
+  phone?: string[];
+  address?: string[];
+
 }
 
 const PersonSchema = new Schema(
@@ -68,9 +71,17 @@ const PersonSchema = new Schema(
       required: false,
     },
     updated_by: {
-      type: Schema.Types.ObjectId, // Igualmente, ObjectId para el usuario que actualiza
-      ref: 'Person', // Si es una referencia a la colección de usuarios
+      type: Schema.Types.ObjectId, 
+      ref: 'Person', 
       required: false,
+    },
+    phone: {
+      type: [String], 
+      required: false, 
+    },
+    address: {
+      type: [String], 
+      required: false, 
     },
   },
   {

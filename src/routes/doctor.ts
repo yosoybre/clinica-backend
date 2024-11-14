@@ -164,7 +164,6 @@ router.delete(
     }
   );
 
-  /**Obtener especialidades médicas */
  
 
 export default router;
