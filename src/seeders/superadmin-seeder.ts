@@ -30,6 +30,7 @@ const seedSuperadmin = async () => {
       name: "Super",
       last_name: "Admin",
       second_last_name: " ",
+      full_name: " ",
       date_of_birth: new Date("1990-05-20"),
       roles: ["admin", "user"],
       gender: 'female',
