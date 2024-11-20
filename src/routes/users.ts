@@ -32,16 +32,29 @@ router.post(
 );
 
 /**
- * Revisa si el código está disponible
+ * Función para generar un código único y disponible
  */
+async function generateUniqueCode(): Promise<string> {
+  let code: string;
+  let isCodeTaken: boolean;
+
+  do {
+    code = generateCode(); // Llama a tu función de generación de código
+    // @ts-ignore
+    isCodeTaken = await UserModel.exists({ code });
+  } while (isCodeTaken);
+
+  return code;
+}
+
 router.get(
   "/code",
   authMiddleware,
   authorizeRoles(["admin"]),
   async (req: Request, res: Response) => {
     try {
-      const code = generateCode(); // Genera un código sin verificar en la base de datos
-      return res.status(200).json({ code });
+      const uniqueCode = await generateUniqueCode(); // Genera un código único
+      return res.status(200).json({ code: uniqueCode });
     } catch (error) {
       console.error("Error generating code:", error);
       return res.status(500).json({ error: "Error generating code" });
@@ -124,5 +137,7 @@ router.get(
     }
   }
 );
+
+
 
 export default router;

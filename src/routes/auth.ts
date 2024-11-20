@@ -214,7 +214,6 @@ const checkLoginMethodsOnRegister = async ({
   return Promise.resolve({ status: true, data });
 };
 
-
 router.post("/:personId/role", async (req, res) => {
   try {
     const { personId } = req.params;
@@ -233,7 +232,9 @@ router.post("/:personId/role", async (req, res) => {
 
     // Verificar si el rol ya existe en el array `login_methods`
     if (person.roles.includes(role)) {
-      return res.status(400).json({ message: "El rol ya existe en el usuario." });
+      return res
+        .status(400)
+        .json({ message: "El rol ya existe en el usuario." });
     }
 
     // Agregar el rol al array `login_methods` y guardar los cambios
@@ -243,7 +244,9 @@ router.post("/:personId/role", async (req, res) => {
     return res.status(200).json({ message: "Rol agregado exitosamente." });
   } catch (error) {
     console.error(error);
-    return res.status(500).json({ message: "Error al agregar el rol al usuario." });
+    return res
+      .status(500)
+      .json({ message: "Error al agregar el rol al usuario." });
   }
 });
 
@@ -265,7 +268,9 @@ router.put("/:personId/role", async (req, res) => {
 
     // Verificar si el rol existe en el array `login_methods`
     if (!person.roles.includes(role)) {
-      return res.status(400).json({ message: "El rol no existe en el usuario." });
+      return res
+        .status(400)
+        .json({ message: "El rol no existe en el usuario." });
     }
 
     // Eliminar el rol del array `login_methods` y guardar los cambios
@@ -275,9 +280,131 @@ router.put("/:personId/role", async (req, res) => {
     return res.status(200).json({ message: "Rol eliminado exitosamente." });
   } catch (error) {
     console.error(error);
-    return res.status(500).json({ message: "Error al eliminar el rol del usuario." });
+    return res
+      .status(500)
+      .json({ message: "Error al eliminar el rol del usuario." });
   }
 });
 
+router.put(
+  "/:userId/login-methods",
+  authMiddleware,
+  authorizeRoles(["admin"]),
+  async (req, res) => {
+    const { userId } = req.params;
+    const { login_methods } = req.body;
+
+    try {
+      if (
+        login_methods.includes("credentials") ||
+        login_methods.includes("code")
+      ) {
+        await UserModel.findByIdAndUpdate(userId, {
+          login_methods,
+        });
+        return res
+          .status(201)
+          .json({ message: "Métodos de acceso modificados exitosamente." });
+      }
+
+      res.status(304).json({ message: "Error al cambiar métodos de acceso" });
+    } catch (error) {
+      res
+        .status(500)
+        .json({ message: "Error al cambiar métodos de acceso", error });
+    }
+  }
+);
+
+router.put(
+  "/:userId/password",
+  authMiddleware,
+  authorizeRoles(["admin"]),
+  async (req, res) => {
+    const { userId } = req.params;
+    const { password } = req.body;
+
+    try {
+      const user = await UserModel.findById(userId);
+
+      if (!user) {
+        return res.status(404).json({ message: "El usuario no existe" });
+      }
+
+      const hashedPassword = await bcrypt.hash(password, 10);
+      user.password = hashedPassword;
+
+      await user.save();
+
+      res.status(201).json({ message: "Contraseña cambiada exitosamente" });
+    } catch (error) {
+      res.status(500).json({ message: "Error en el registro", error });
+    }
+  }
+);
+
+router.put(
+  "/:userId/code",
+  authMiddleware,
+  authorizeRoles(["admin"]),
+  async (req, res) => {
+    const { userId } = req.params;
+    const { code } = req.body;
+
+    try {
+      const user = await UserModel.findById(userId);
+
+      if (!user) {
+        return res.status(404).json({ message: "El usuario no existe" });
+      }
+
+      const userExists = await UserModel.findOne({ code });
+
+      if (userExists) {
+        return res
+          .status(404)
+          .json({ message: "No se puede asignar este código" });
+      }
+
+      user.code = code;
+
+      await user.save();
+
+      res.status(201).json({ message: "Contraseña cambiada exitosamente" });
+    } catch (error) {
+      res.status(500).json({ message: "Error en el registro", error });
+    }
+  }
+);
+
+router.put(
+  "/:userId/change-activation",
+  authMiddleware,
+  authorizeRoles(["admin"]),
+  async (req, res) => {
+    const { userId } = req.params;
+
+    try {
+      const user = await UserModel.findById(userId);
+
+      if (!user) {
+        return res.status(404).json({ message: "El usuario no existe" });
+      }
+
+      user.status = user.status === "activated" ? "deactivated" : "activated";
+
+      await user.save();
+
+      res
+        .status(201)
+        .json({
+          message: "Estatus cambiado exitosamente",
+          data: { _id: user._id, status: user.status },
+        });
+    } catch (error) {
+      res.status(500).json({ message: "Error en el registro", error });
+    }
+  }
+);
 
 export default router;
