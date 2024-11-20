@@ -62,7 +62,9 @@ router.get(
   }
 );
 
-router.get("/", authMiddleware, authorizeRoles(["admin"]), async (req, res) => {
+//GET para obtener el listado de users
+//GET para obtener el listado de users
+router.get("/", authMiddleware, authorizeRoles(["admin", "user"]), async (req, res) => { 
   try {
     const {
       page = "1",
@@ -76,29 +78,29 @@ router.get("/", authMiddleware, authorizeRoles(["admin"]), async (req, res) => {
     const pageNumber = parseInt(page as string, 10);
     const limitNumber = parseInt(limit as string, 10);
 
-    // Construir el objeto de consulta para el filtro
-    // @ts-ignore
-    const query = JSON.parse(filters);
+    // Asegurarse de que filters es un string antes de parsearlo
+    const query = typeof filters === "string" ? JSON.parse(filters) : {};
 
     // Construir el objeto de ordenamiento
-    const sort = {};
-    if (sortBy) {
-      // @ts-ignore
-      sort[sortBy] = order === "desc" ? -1 : 1; // -1 para descendente, 1 para ascendente
+    const sort = {}; ;
+    if (sortBy && typeof sortBy === "string") {
+          //@ts-ignore
+      sort[`${sortBy}`] = order === "desc" ? -1 : 1; // -1 para descendente, 1 para ascendente
     }
 
-    // Obtener la lista de personas paginadas y ordenadas
-    // @ts-ignore
+    let selectFields = "";
+    //@ts-ignore
+    if (!req.user?.roles.includes("admin")) {
+      selectFields = "-password -code";
+    }
+
     const users = await UserModel.find(query)
+      .select(selectFields)
       .sort(sort)
-      .skip((pageNumber - 1) * limitNumber) // Saltar los resultados de las páginas anteriores
-      .limit(limitNumber); // Limitar la cantidad de resultados devueltos
+      .skip((pageNumber - 1) * limitNumber)
+      .limit(limitNumber);
 
-    // Contar el total de personas para calcular el número total de páginas
-    // @ts-ignore
     const total = await UserModel.countDocuments(query);
-
-    // Calcular el número total de páginas
     const totalPages = Math.ceil(total / limitNumber);
 
     return res.json({
@@ -122,8 +124,14 @@ router.get(
     const userId = req.params.id; // Obtener el ID de los parámetros de la URL
 
     try {
+
+      let selectFields = "";
+    //@ts-ignore
+    if (!req.user?.roles.includes("admin")) {
+      selectFields = "-password -code";
+    }
       // Buscar la persona por ID
-      const user = await UserModel.findById(userId);
+      const user = await UserModel.findById(userId).select(selectFields);
 
       // Verificar si la persona existe
       if (!user) {
