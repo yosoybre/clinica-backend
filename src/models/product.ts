@@ -2,7 +2,7 @@ import { model, Schema, Document, Types } from "mongoose";
 import mongoose from "mongoose";
 
 interface IProduct extends Document {
-  code?: number;
+  code?: string;
   name: string;
   description?: string;
   price: number;
@@ -14,7 +14,7 @@ interface IProduct extends Document {
 const ProductSchema = new Schema<IProduct>(
   {
     code: {
-      type: Number,
+      type: String,
       required: false,
       trim: true,
     },

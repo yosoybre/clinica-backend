@@ -15,11 +15,16 @@ const authMiddleware = (req: Request, res: Response, next: NextFunction) => {
   try {
     const decoded = jwt.verify(token, JWT_SECRET as string) as any;
 
-    // Asegúrate de que `decoded` incluya los roles directamente en `req.user.roles`
+    // Asegúrate de que `decoded` incluya los roles directamente en `req.person.roles`
+    // @ts-ignore
+    req.person = {
+      _id: decoded.person._id,
+      roles: decoded.person.roles  // roles directamente en req.person.roles
+    };
+
     // @ts-ignore
     req.user = {
       _id: decoded.user._id,
-      roles: decoded.person.roles  // roles directamente en req.user.roles
     };
 
     return next();

@@ -10,6 +10,9 @@ import catalogsRoutes from "./routes/catalogs";
 import admissionRoutes from "./routes/admission";
 import nurseRoutes from "./routes/nurse";
 import productRoutes from "./routes/product";
+import inventoryRoutes from "./routes/inventory";
+import orderRoutes from "./routes/order";
+
 import * as dotenv from 'dotenv';
 import cors from 'cors';
 
@@ -42,6 +45,8 @@ app.use("/api/v1/admission", admissionRoutes);
 app.use("/api/v1/patient", admissionRoutes);
 app.use("/api/v1/nurse", nurseRoutes);
 app.use("/api/v1/product", productRoutes);
+app.use("/api/v1/inventory", inventoryRoutes);
+app.use("/api/v1/order", orderRoutes);
 
 app.listen(port, () => {
   console.log(`Example app listening at http://localhost:${port}`);

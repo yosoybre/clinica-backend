@@ -237,6 +237,9 @@ router.get(
           path: "room_id",
           select: "number",
         })
+        .sort(sort)
+        .skip((pageNumber - 1) * limitNumber)
+        .limit(limitNumber)
         .exec();
 
       const totalAdmissions = await AdmissionModel.countDocuments({

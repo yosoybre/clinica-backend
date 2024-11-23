@@ -118,6 +118,7 @@ router.post("/login", async (req, res) => {
           last_name: person.last_name,
           second_last_name: person.second_last_name,
           roles: person.roles,
+          _id: person._id
         },
       },
       JWT_SECRET as string

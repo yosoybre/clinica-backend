@@ -90,7 +90,7 @@ router.get("/", authMiddleware, authorizeRoles(["admin", "user"]), async (req, r
 
     let selectFields = "";
     //@ts-ignore
-    if (!req.user?.roles.includes("admin")) {
+    if (!req.person?.roles.includes("admin")) {
       selectFields = "-password -code";
     }
 
@@ -127,7 +127,7 @@ router.get(
 
       let selectFields = "";
     //@ts-ignore
-    if (!req.user?.roles.includes("admin")) {
+    if (!req.person?.roles.includes("admin")) {
       selectFields = "-password -code";
     }
       // Buscar la persona por ID

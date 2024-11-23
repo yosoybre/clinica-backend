@@ -11,10 +11,10 @@ router.post(
   authorizeRoles(["admin"]),
   async (req: Request, res: Response) => {
     try {
-      const { code, name, description, price, sale_price, stock } = req.body;
+      const { code, name, description, price, sale_price } = req.body;
 
       // Validar que los datos mínimos requeridos estén presentes
-      if (!name || !price || !sale_price || !stock) {
+      if (!name || !price || !sale_price) {
         return res.status(400).json({ message: "Faltan datos requeridos" });
       }
 
@@ -25,7 +25,7 @@ router.post(
         description,
         price,
         sale_price,
-        stock,
+        stock: 0,
       });
 
       // Guardar en la base de datos
@@ -43,8 +43,11 @@ router.post(
   }
 );
 
-router.get("/", authMiddleware, authorizeRoles(["admin"]), 
-async (req: Request, res: Response) => {
+router.get(
+  "/",
+  authMiddleware,
+  authorizeRoles(["admin"]),
+  async (req: Request, res: Response) => {
     try {
       const {
         page = "1",
@@ -53,37 +56,39 @@ async (req: Request, res: Response) => {
         order = "asc",
         filters = "{}",
       } = req.query;
-  
+
       // Convertir `page` y `limit` a números
       const pageNumber = parseInt(page as string, 10);
       const limitNumber = parseInt(limit as string, 10);
-  
+
       // Convertir los filtros a un objeto
       let query = {};
       try {
         query = JSON.parse(filters as string);
       } catch (error) {
-        return res.status(400).json({ message: "Los filtros proporcionados no son válidos" });
+        return res
+          .status(400)
+          .json({ message: "Los filtros proporcionados no son válidos" });
       }
-  
+
       // Construir el objeto de ordenamiento
       const sort: Record<string, 1 | -1> = {};
       if (sortBy) {
         sort[sortBy as string] = order === "desc" ? -1 : 1;
       }
-  
+
       // Obtener la lista de productos con paginación, ordenamiento y filtro
       const products = await ProductModel.find(query)
         .sort(sort) // Aplicar el ordenamiento
         .skip((pageNumber - 1) * limitNumber) // Saltar los resultados de las páginas anteriores
         .limit(limitNumber); // Limitar la cantidad de resultados devueltos
-  
+
       // Contar el total de productos para calcular el número total de páginas
       const total = await ProductModel.countDocuments(query);
-  
+
       // Calcular el número total de páginas
       const totalPages = Math.ceil(total / limitNumber);
-  
+
       return res.json({
         total_items: total,
         total_pages: totalPages,
@@ -95,7 +100,8 @@ async (req: Request, res: Response) => {
         .status(500)
         .json({ message: "Error al obtener la lista de productos", error });
     }
-  });
+  }
+);
 
 router.get(
   "/:id",
@@ -134,7 +140,6 @@ router.put(
       "description",
       "price",
       "sale_price",
-      "stock",
     ];
 
     // Crear un objeto con los campos que vienen en el cuerpo de la solicitud y son editables
@@ -179,7 +184,7 @@ router.delete(
       // Buscar producto por su ID
       const product = await ProductModel.findOne({
         _id: productId,
-        deleted: false, 
+        deleted: false,
       });
 
       if (!product) {

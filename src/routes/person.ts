@@ -26,7 +26,7 @@ router.post(
       } = req.body; // Añadir gender
 
       // Validar que los datos mínimos requeridos estén presentes
-      if (!name || !last_name || !date_of_birth || !gender || !phone ||!address) {
+      if (!name || !last_name || !date_of_birth || !gender) {
         // Validar también gender
         return res.status(400).json({ message: "Faltan datos requeridos" });
       }

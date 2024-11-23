@@ -2,9 +2,9 @@ import { Request, Response, NextFunction } from 'express';
 
 const authorizeRoles = (allowedRoles: string[]) => {
   return (req: Request, res: Response, next: NextFunction) => {
-    // Accede a los roles directamente en req.user.roles
+    // Accede a los roles directamente en req.person.roles
     // @ts-ignore
-    const userRoles = req.user?.roles || [];
+    const userRoles = req.person?.roles || [];
 
     if (!userRoles.length) {
       return res.status(403).json({ message: 'Acceso denegado: no se encontraron roles.' });
