@@ -11,8 +11,8 @@ interface IPerson extends Document {
   gender?: string;
   created_by?: Types.ObjectId;  
   updated_by?: Types.ObjectId;  
-  phone?: string[];
-  address?: string[];
+  phone?: string
+  address?: string;
 
 }
 
@@ -76,11 +76,11 @@ const PersonSchema = new Schema(
       required: false,
     },
     phone: {
-      type: [String], 
+      type: String, 
       required: false, 
     },
     address: {
-      type: [String], 
+      type: String, 
       required: false, 
     },
   },

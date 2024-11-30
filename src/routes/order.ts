@@ -5,6 +5,8 @@ import { ProductModel } from "../models/product";
 import { InventoryMovementModel } from "../models/inventory";
 import authMiddleware from "../middlewares/authorize-token";
 import authorizeRoles from "../middlewares/authorize-roles";
+import mongoose from "mongoose";
+import { LabAnalysisModel } from "../models/lab-analysis";
 
 const router = Router();
 
@@ -16,12 +18,13 @@ router.post(
   authorizeRoles(["admin"]),
   async (req: Request, res: Response) => {
     try {
-      const { admission_id, products } = req.body;
+      const { admission_id, products, analysis } = req.body;
       //@ts-ignore
       const userId = req.person._id;
 
       let total = 0;
       const processedProducts = [];
+      const processedAnalysis = [];
 
       // Validate stock, fetch sale_price, and calculate total
       for (const item of products) {
@@ -49,10 +52,27 @@ router.post(
         });
       }
 
+      for (const item of analysis) {
+        const labAnalysis = await LabAnalysisModel.findById(item.analysis_id);
+        if (!labAnalysis) {
+          return res
+            .status(404)
+            .json({ message: `Análisis ${item.analysis_id} no encontrado.` });
+        }
+
+        total += item.price;
+
+        processedAnalysis.push({
+          analysis_id: labAnalysis._id,
+          price: labAnalysis.price,
+        });
+      }
+
       // Create the order
       const order = new OrderModel({
         ...(admission_id && { admission_id }),
-        products: processedProducts, // Use processed products
+        products: processedProducts,
+        analysis: processedAnalysis,
         total,
         created_by: userId,
       });
@@ -113,7 +133,7 @@ router.put(
 
         if (!product || product.stock < item.quantity) {
           return res.status(400).json({
-            message: `Insufficient stock for product ${item.product_id}.`,
+            message: `No hay existencias suficientes del producto: ${product?.name}.`,
           });
         }
 
@@ -127,7 +147,7 @@ router.put(
           current_stock: product.stock,
           order_id: order._id,
           created_by: order.created_by,
-        ...(order.admission_id && { admission_id: order.admission_id }),
+          ...(order.admission_id && { admission_id: order.admission_id }),
         });
 
         await movement.save();
@@ -166,7 +186,7 @@ router.put(
       if (order.status !== "created" && order.status !== "pending") {
         return res.status(400).json({
           message:
-            "Solo se pueden cancelar órdenes con estado 'created' o 'pending'.",
+            "Solo se pueden cancelar órdenes con estado 'Creada' o 'Pendiente'.",
         });
       }
 
@@ -192,73 +212,6 @@ router.put(
 );
 
 router.put(
-  "/:id/products",
-  authMiddleware,
-  authorizeRoles(["admin"]),
-  async (req: Request, res: Response) => {
-    try {
-      const { id } = req.params;
-      const { products } = req.body;
-
-      const order = await OrderModel.findById(id);
-      if (!order) {
-        return res.status(404).json({ message: "Orden no encontrada." });
-      }
-
-      if (order.status !== "created") {
-        return res.status(400).json({
-          message:
-            "Solo se pueden editar productos en órdenes con estado 'created'.",
-        });
-      }
-
-      let total = 0;
-      const processedProducts = [];
-
-      for (const item of products) {
-        const product = await ProductModel.findById(item.product_id);
-        if (!product) {
-          return res
-            .status(404)
-            .json({ message: `Producto ${item.product_id} no encontrado.` });
-        }
-
-        if (product.stock < item.quantity) {
-          return res.status(400).json({
-            message: `Stock insuficiente para el producto ${product.name}.`,
-          });
-        }
-
-        const salePrice = product.sale_price;
-        total += item.quantity * salePrice;
-
-        processedProducts.push({
-          product_id: product._id,
-          quantity: item.quantity,
-          price: salePrice,
-          total: salePrice * item.quantity,
-        });
-      }
-
-      order.products = processedProducts;
-      order.total = total;
-      await order.save();
-
-      res.status(200).json({
-        message: "Productos actualizados exitosamente.",
-        data: order,
-      });
-    } catch (error) {
-      console.error(error);
-      res.status(500).json({
-        message: "Error al actualizar los productos de la orden.",
-        error,
-      });
-    }
-  }
-);
-
-router.put(
   "/:id/status/pending",
   authMiddleware,
   authorizeRoles(["admin"]),
@@ -274,18 +227,21 @@ router.put(
       if (order.status !== "created") {
         return res.status(400).json({
           message:
-            "Solo se pueden cambiar a 'pending' órdenes con estado 'created'.",
+            "Solo se pueden cambiar a 'Penditente' órdenes con estado 'Creado'.",
         });
       }
 
-      order.status = "pending";
+      order.status =
+        !order.products.length && !!order.analysis.length
+          ? "completed"
+          : "pending";
       // @ts-ignore
       order.status_changed_by = req.person._id;
       order.status_changed_at = new Date();
       await order.save();
 
       res.status(200).json({
-        message: "Estado de la orden actualizado a 'pending'.",
+        message: "Estado de la orden actualizado a 'Pendiente'.",
         data: order,
       });
     } catch (error) {
@@ -361,13 +317,15 @@ router.get(
       const { id } = req.params;
 
       // Busca la orden por su ID
-      const order = await OrderModel.findById(id).populate({
-        path: "created_by",
-        select: "full_name",
-      }).populate({
-        path: "status_changed_by",
-        select: "full_name",
-      });
+      const order = await OrderModel.findById(id)
+        .populate({
+          path: "created_by",
+          select: "full_name",
+        })
+        .populate({
+          path: "status_changed_by",
+          select: "full_name",
+        });
 
       if (!order) {
         return res
@@ -392,7 +350,7 @@ router.put(
   async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
-      const { admission_id, products } = req.body;
+      const { admission_id, products, analysis } = req.body;
 
       // Buscar la orden por ID
       const order = await OrderModel.findById(id);
@@ -404,6 +362,7 @@ router.put(
 
       let total = 0;
       const processedProducts = [];
+      const processedAnalysis = [];
 
       // Si hay productos, validar existencias, calcular total y procesar
       if (products && products.length > 0) {
@@ -434,13 +393,35 @@ router.put(
         order.products = processedProducts;
       }
 
+      if (analysis && analysis.length) {
+        for (const item of analysis) {
+          const labAnalysis = await LabAnalysisModel.findById(item.analysis_id);
+          if (!labAnalysis) {
+            return res
+              .status(404)
+              .json({ message: `Análisis ${item.analysis_id} no encontrado.` });
+          }
+
+          total += item.price;
+
+          processedAnalysis.push({
+            analysis_id: labAnalysis._id,
+            price: labAnalysis.price,
+          });
+        }
+        order.analysis = processedAnalysis;
+      }
+
       // Actualizar `admission_id` si se proporciona
       if (admission_id) {
         order.admission_id = admission_id;
       }
 
       // Recalcular total si se modificaron productos
-      if (products && products.length > 0) {
+      if (
+        (products && products.length > 0) ||
+        (analysis && analysis.length > 0)
+      ) {
         order.total = total;
       }
 
@@ -460,5 +441,44 @@ router.put(
   }
 );
 
+router.get("/total/:admissionId", async (req, res) => {
+  try {
+    const { admissionId } = req.params;
+
+    // Validar que admissionId sea un ObjectId válido
+    if (!mongoose.Types.ObjectId.isValid(admissionId)) {
+      return res.status(400).json({ error: "Invalid admission_id" });
+    }
+
+    // Agregación para calcular la sumatoria del campo 'total'
+    const result = await OrderModel.aggregate([
+      {
+        $match: {
+          admission_id: new mongoose.Types.ObjectId(admissionId),
+          status: "completed",
+        }, // Filtrar por admission_id
+      },
+      {
+        $group: {
+          _id: null, // No agrupamos por un campo específico
+          totalSum: { $sum: "$total" }, // Sumatoria del campo 'total'
+        },
+      },
+    ]);
+
+    // Si no se encuentra ninguna orden
+    if (result.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "No orders found for this admission_id" });
+    }
+
+    // Retornar la sumatoria
+    res.status(200).json({ total: result[0].totalSum });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
 
 export default router;

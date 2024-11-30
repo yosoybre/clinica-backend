@@ -5,6 +5,7 @@ import authorizeRoles from "../middlewares/authorize-roles";
 import authMiddleware from "../middlewares/authorize-token";
 import { PatientModel } from "../models/patient";
 import { DoctorModel } from "../models/doctor";
+import { NurseModel } from "../models/nurse";
 
 const router = express.Router();
 
@@ -158,6 +159,9 @@ router.get(
         case 'doctor': 
         model = DoctorModel;
         break;
+        case 'nurse': 
+        model = NurseModel;
+        break;
       }
 
       // Buscar la persona por ID
@@ -189,6 +193,8 @@ router.put(
       "second_last_name",
       "date_of_birth",
       "gender",
+      'address',
+      'phone'
     ];
 
     // Crear un objeto con los campos que vienen en el cuerpo de la solicitud y son editables
