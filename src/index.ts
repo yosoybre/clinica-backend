@@ -12,6 +12,7 @@ import nurseRoutes from "./routes/nurse";
 import productRoutes from "./routes/product";
 import inventoryRoutes from "./routes/inventory";
 import orderRoutes from "./routes/order";
+import saleRoutes from "./routes/sale";
 import labAnalysis from "./routes/lab-analysis";
 
 import * as dotenv from 'dotenv';
@@ -48,6 +49,7 @@ app.use("/api/v1/nurse", nurseRoutes);
 app.use("/api/v1/product", productRoutes);
 app.use("/api/v1/inventory", inventoryRoutes);
 app.use("/api/v1/order", orderRoutes);
+app.use("/api/v1/sale", saleRoutes);
 app.use("/api/v1/lab-analysis", labAnalysis);
 
 app.listen(port, () => {

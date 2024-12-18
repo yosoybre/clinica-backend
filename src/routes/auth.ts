@@ -125,7 +125,7 @@ router.post("/login", async (req, res) => {
     );
     res.json({ token });
   } catch (error) {
-    res.status(500).json({ error: "Error en el inicio de sesión" });
+    res.status(500).json({ message: "Error en el inicio de sesión" });
   }
 });
 

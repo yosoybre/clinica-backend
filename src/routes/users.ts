@@ -26,7 +26,7 @@ router.post(
 
       return res.status(200).json({ valid: true });
     } catch (error) {
-      return res.status(500).json({ error: "Error checking code" });
+      return res.status(500).json({ message: "Error checking code" });
     }
   }
 );
@@ -57,7 +57,7 @@ router.get(
       return res.status(200).json({ code: uniqueCode });
     } catch (error) {
       console.error("Error generating code:", error);
-      return res.status(500).json({ error: "Error generating code" });
+      return res.status(500).json({ message: "Error generating code" });
     }
   }
 );

@@ -365,42 +365,52 @@ export const getAdmissionsAndDischarges = async (
       .json({ message: "Error al obtener los datos de admisiones y altas" });
   }
 };
-router.get("/count-last-months", getAdmissionsAndDischarges);
+router.get(
+  "/count-last-months",
+  authMiddleware,
+  authorizeRoles(["admin"]),
+  getAdmissionsAndDischarges
+);
 
-router.get("/count-by-date", async (req, res) => {
-  try {
-    // Obtener la fecha desde los parámetros de la consulta
-    const { date } = req.query;
+router.get(
+  "/count-by-date",
+  authMiddleware,
+  authorizeRoles(["admin"]),
+  async (req, res) => {
+    try {
+      // Obtener la fecha desde los parámetros de la consulta
+      const { date } = req.query;
 
-    if (!date) {
-      return res.status(400).json({
+      if (!date) {
+        return res.status(400).json({
+          success: false,
+          message: "El parámetro 'date' es obligatorio en formato YYYY-MM-DD",
+        });
+      }
+
+      // Convertir la fecha a rangos de inicio y fin del día
+      const dayStart = new Date(`${date}T00:00:00.000Z`);
+      const dayEnd = new Date(`${date}T23:59:59.999Z`);
+
+      // Realizar el conteo de admisiones en el rango
+      const admissionCount = await AdmissionModel.countDocuments({
+        admissioned_at: { $gte: date }, // Rango del día especificado
+        status: { $ne: "deleted" }, // Excluir admisiones eliminadas
+      });
+
+      res.status(200).json({
+        success: true,
+        data: { count: admissionCount },
+      });
+    } catch (error: any) {
+      res.status(500).json({
         success: false,
-        message: "El parámetro 'date' es obligatorio en formato YYYY-MM-DD",
+        message: "Error counting admissions by date",
+        error: error.message,
       });
     }
-
-    // Convertir la fecha a rangos de inicio y fin del día
-    const dayStart = new Date(`${date}T00:00:00.000Z`);
-    const dayEnd = new Date(`${date}T23:59:59.999Z`);
-
-    // Realizar el conteo de admisiones en el rango
-    const admissionCount = await AdmissionModel.countDocuments({
-      admissioned_at: { $gte: date }, // Rango del día especificado
-      status: { $ne: "deleted" }, // Excluir admisiones eliminadas
-    });
-
-    res.status(200).json({
-      success: true,
-      data: { count: admissionCount },
-    });
-  } catch (error: any) {
-    res.status(500).json({
-      success: false,
-      message: "Error counting admissions by date",
-      error: error.message,
-    });
   }
-});
+);
 
 router.get(
   "/:id",

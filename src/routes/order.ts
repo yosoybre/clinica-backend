@@ -361,37 +361,42 @@ router.get(
   }
 );
 
-router.get("/status-count", async (req, res) => {
-  try {
-    const statusCounts = await OrderModel.aggregate([
-      {
-        $group: {
-          _id: "$status", // Agrupa por el campo `status`
-          count: { $sum: 1 }, // Cuenta los documentos por cada grupo
+router.get(
+  "/status-count",
+  authMiddleware,
+  authorizeRoles(["admin", "nurse", "cashier"]),
+  async (req, res) => {
+    try {
+      const statusCounts = await OrderModel.aggregate([
+        {
+          $group: {
+            _id: "$status", // Agrupa por el campo `status`
+            count: { $sum: 1 }, // Cuenta los documentos por cada grupo
+          },
         },
-      },
-      {
-        $project: {
-          status: "$_id", // Renombrar `_id` a `status`
-          count: 1, // Incluye el campo `count`
-          _id: 0, // Excluir `_id`
+        {
+          $project: {
+            status: "$_id", // Renombrar `_id` a `status`
+            count: 1, // Incluye el campo `count`
+            _id: 0, // Excluir `_id`
+          },
         },
-      },
-    ]);
+      ]);
 
-    res.status(200).json({
-      success: true,
-      data: statusCounts,
-    });
-  } catch (error: any) {
-    console.error("Error counting orders by status:", error);
-    res.status(500).json({
-      success: false,
-      message: "Error counting orders by status",
-      error: error.message,
-    });
+      res.status(200).json({
+        success: true,
+        data: statusCounts,
+      });
+    } catch (error: any) {
+      console.error("Error counting orders by status:", error);
+      res.status(500).json({
+        success: false,
+        message: "Error counting orders by status",
+        error: error.message,
+      });
+    }
   }
-});
+);
 
 router.get(
   "/:id",
@@ -569,45 +574,57 @@ router.get(
   "/total/:admissionId",
   authMiddleware,
   authorizeRoles(["admin"]),
-  async (req, res) => {
+  async (req: Request, res: Response) => {
+    const { admissionId } = req.params;
+
     try {
-      const { admissionId } = req.params;
+      // Llamamos a la función reusable para obtener el total
+      const total = await getTotalByAdmissionId(admissionId);
 
-      // Validar que admissionId sea un ObjectId válido
-      if (!mongoose.Types.ObjectId.isValid(admissionId)) {
-        return res.status(400).json({ error: "Invalid admission_id" });
-      }
-
-      // Agregación para calcular la sumatoria del campo 'total'
-      const result = await OrderModel.aggregate([
-        {
-          $match: {
-            admission_id: new mongoose.Types.ObjectId(admissionId),
-            status: "completed",
-          }, // Filtrar por admission_id
-        },
-        {
-          $group: {
-            _id: null, // No agrupamos por un campo específico
-            totalSum: { $sum: "$total" }, // Sumatoria del campo 'total'
-          },
-        },
-      ]);
-
-      // Si no se encuentra ninguna orden
-      if (result.length === 0) {
-        return res
-          .status(404)
-          .json({ message: "No orders found for this admission_id" });
-      }
-
-      // Retornar la sumatoria
-      res.status(200).json({ total: result[0].totalSum });
+      // Si la función devuelve un total, lo enviamos en la respuesta
+      res.status(200).json({ total });
     } catch (error) {
-      console.error(error);
-      res.status(500).json({ error: "Internal server error" });
+      // Si ocurre un error, respondemos con el mensaje correspondiente
+      res.status(400).json({ message: (error as Error).message });
     }
   }
 );
+
+const getTotalByAdmissionId = async (admissionId: string) => {
+  try {
+    // Validar que admissionId sea un ObjectId válido
+    if (!mongoose.Types.ObjectId.isValid(admissionId)) {
+      throw new Error("Invalid admission_id");
+    }
+
+    // Agregación para calcular la sumatoria del campo 'total'
+    const result = await OrderModel.aggregate([
+      {
+        $match: {
+          admission_id: new mongoose.Types.ObjectId(admissionId),
+          status: "completed",
+        }, // Filtrar por admission_id
+      },
+      {
+        $group: {
+          _id: null, // No agrupamos por un campo específico
+          totalSum: { $sum: "$total" }, // Sumatoria del campo 'total'
+        },
+      },
+    ]);
+
+    // Si no se encuentra ninguna orden
+    if (result.length === 0) {
+      throw new Error("No orders found for this admission_id");
+    }
+
+    // Retornar la sumatoria
+    return result[0].totalSum;
+  } catch (error) {
+    throw error; // Lanzar el error para que lo maneje quien llame a la función
+  }
+};
+
+export { getTotalByAdmissionId };
 
 export default router;
