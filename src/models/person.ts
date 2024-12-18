@@ -13,7 +13,6 @@ interface IPerson extends Document {
   updated_by?: Types.ObjectId;  
   phone?: string
   address?: string;
-
 }
 
 const PersonSchema = new Schema(

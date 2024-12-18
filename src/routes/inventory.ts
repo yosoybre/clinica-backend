@@ -11,7 +11,7 @@ const router = Router();
 router.post(
   "/",
   authMiddleware,
-  authorizeRoles(["admin", "inventory_manager"]),
+  authorizeRoles(["admin"]),
   async (req: Request, res: Response) => {
     try {
       const { product_id, type, quantity, reason, admission_id } = req.body;
@@ -73,7 +73,7 @@ router.post(
 router.get(
   "/",
   authMiddleware,
-  authorizeRoles(["admin", "inventory_manager"]),
+  authorizeRoles(["admin", 'nurse']),
   async (req: Request, res: Response) => {
     try {
       const {
@@ -129,7 +129,7 @@ router.get(
 router.get(
   "/:id",
   authMiddleware,
-  authorizeRoles(["admin", "inventory_manager"]),
+  authorizeRoles(["admin"]),
   async (req: Request, res: Response) => {
     try {
       const movement = await InventoryMovementModel.findById(req.params.id)

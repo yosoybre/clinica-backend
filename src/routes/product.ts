@@ -46,7 +46,7 @@ router.post(
 router.get(
   "/",
   authMiddleware,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", 'cashier', 'nurse']),
   async (req: Request, res: Response) => {
     try {
       const {
@@ -89,11 +89,27 @@ router.get(
       // Calcular el número total de páginas
       const totalPages = Math.ceil(total / limitNumber);
 
-      return res.json({
+      // @ts-ignore
+      const userRoles = req.person?.roles || [];
+      const isAdmin = userRoles.includes("admin");
+
+      const sanitizedProducts = products.map((product) => {
+        const sanitizedOrder: any = product.toObject(); // Convierte el documento Mongoose a un objeto JS
+
+        if (!isAdmin) {
+          delete sanitizedOrder.total;
+          delete sanitizedOrder.price;
+          delete sanitizedOrder.sale_price;
+        }
+
+        return sanitizedOrder;
+      });
+
+      res.status(200).json({
         total_items: total,
         total_pages: totalPages,
         current_page: pageNumber,
-        data: products,
+        data: sanitizedProducts,
       });
     } catch (error) {
       return res
@@ -106,7 +122,7 @@ router.get(
 router.get(
   "/:id",
   authMiddleware,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", 'cashier', 'nurse']),
   async (req, res) => {
     const productId = req.params.id; // Obtener el ID de los parámetros de la URL
 
@@ -119,8 +135,21 @@ router.get(
         return res.status(404).json({ message: "producto no encontrado" });
       }
 
-      // Retornar producto
-      res.json(product);
+      // @ts-ignore
+      const userRoles = req.person?.roles || [];
+      const isAdmin = userRoles.includes("admin");
+
+      // Sanitizar la orden según el rol
+      const sanitizedProduct: any = product.toObject();
+
+      if (!isAdmin) {
+        // Eliminar precios y totales si el usuario no es admin
+        delete sanitizedProduct.price;
+        delete sanitizedProduct.sale_price;
+      }
+
+      // Enviar la respuesta con los datos sanitizados
+      res.status(200).json(sanitizedProduct);
     } catch (error) {
       res.status(500).json({ message: "Error al obtener producto", error });
     }

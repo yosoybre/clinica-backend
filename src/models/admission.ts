@@ -30,9 +30,9 @@ const AdmissionSchema = new Schema<IAdmission>(
       ref: "Room",
       required: true,
     },
-    admissioned_at: { type: String, required: true },
+    admissioned_at: { type: Date, required: true },
     admissioned_time: {
-      type: String,
+      type: Date,
       required: true,
       /*validate: {
         validator: function (this: any, value: string): boolean {
@@ -63,7 +63,7 @@ const AdmissionSchema = new Schema<IAdmission>(
       required: false 
     },  
     finished_time: { 
-      type: String, 
+      type: Date, 
       required: false 
     } 
   },
@@ -72,6 +72,8 @@ const AdmissionSchema = new Schema<IAdmission>(
     versionKey: false,
   }
 );
+
+
 
 const AdmissionModel = mongoose.model<IAdmission>("Admission", AdmissionSchema);
 

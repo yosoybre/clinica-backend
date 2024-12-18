@@ -63,7 +63,7 @@ router.post(
   }
 );
 
-router.get("/", authMiddleware, authorizeRoles(["admin", 'receptionist']), async (req, res) => {
+router.get("/", authMiddleware, authorizeRoles(["admin", 'receptionist', 'nurse']), async (req, res) => {
   try {
     const {
       page = "1",
@@ -118,7 +118,7 @@ router.get("/", authMiddleware, authorizeRoles(["admin", 'receptionist']), async
 router.get(
   "/:id",
   authMiddleware,
-  authorizeRoles(["admin", 'receptionist']),
+  authorizeRoles(["admin", 'receptionist', 'nurse']),
   async (req, res) => {
     const personId = req.params.id; // Obtener el ID de los parámetros de la URL
 
@@ -142,7 +142,7 @@ router.get(
 router.get(
   "/:id/:relationRole",
   authMiddleware,
-  authorizeRoles(["admin", 'receptionist']),
+  authorizeRoles(["admin", 'receptionist', 'nurse']),
   async (req, res) => {
     const personId = req.params.id; // Obtener el ID de los parámetros de la URL
     const role = req.params.relationRole;
@@ -206,6 +206,26 @@ router.put(
     });
 
     try {
+       // Verificar si alguno de los campos relacionados con el nombre está en la solicitud
+       const { name, last_name, second_last_name } = updateData;
+
+       // Si se incluyen campos relacionados al nombre, recalcular el full_name
+       if (name || last_name || second_last_name) {
+         const existingPerson = await PersonModel.findById(personId);
+ 
+         if (!existingPerson) {
+           return res.status(404).json({ message: "Persona no encontrada" });
+         }
+ 
+         const updatedName = name || existingPerson.name;
+         const updatedLastName = last_name || existingPerson.last_name;
+         const updatedSecondLastName = second_last_name || existingPerson.second_last_name;
+ 
+         // Recalcular el full_name
+         updateData.full_name = `${updatedName} ${updatedLastName} ${updatedSecondLastName || ""}`.trim();
+       }
+
+
       const updatedPerson = await PersonModel.findByIdAndUpdate(
         personId,
         { $set: updateData },

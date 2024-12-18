@@ -57,7 +57,7 @@ router.post(
 router.get(
   "/",
   authMiddleware,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", 'nurse', 'receptionist']),
   async (req: Request, res: Response) => {
     try {
       const {
@@ -105,11 +105,47 @@ router.get(
   }
 );
 
+/**
+ * GET /api/rooms/status-count
+ * Endpoint que cuenta las habitaciones agrupadas por estado.
+ */
+router.get("/status-count", async (req, res) => {
+  try {
+    const statusCounts = await RoomModel.aggregate([
+      {
+        $group: {
+          _id: "$status", // Agrupa por el campo `status`
+          count: { $sum: 1 }, // Cuenta los documentos por cada grupo
+        },
+      },
+      {
+        $project: {
+          status: "$_id", // Renombrar `_id` a `status`
+          count: 1, // Incluir el campo `count`
+          _id: 0, // Excluir `_id`
+        },
+      },
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: statusCounts,
+    });
+  } catch (error: any) {
+    console.error("Error counting rooms by status:", error);
+    res.status(500).json({
+      success: false,
+      message: "Error counting rooms by status",
+      error: error.message,
+    });
+  }
+});
+
 // Obtener una habitación por ID
 router.get(
   "/:id",
   authMiddleware,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", 'nurse']),
   async (req: Request, res: Response) => {
     const roomId = req.params.id;
 

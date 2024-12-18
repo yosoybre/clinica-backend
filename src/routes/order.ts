@@ -15,7 +15,7 @@ const router = Router();
 router.post(
   "/",
   authMiddleware,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", "nurse"]),
   async (req: Request, res: Response) => {
     try {
       const { admission_id, products, analysis } = req.body;
@@ -60,7 +60,7 @@ router.post(
             .json({ message: `Análisis ${item.analysis_id} no encontrado.` });
         }
 
-        total += item.price;
+        total += labAnalysis.price;
 
         processedAnalysis.push({
           analysis_id: labAnalysis._id,
@@ -114,7 +114,7 @@ router.post(
 router.put(
   "/:id/complete",
   authMiddleware,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", "cashier"]),
   async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
@@ -172,11 +172,14 @@ router.put(
 router.put(
   "/:id/cancel",
   authMiddleware,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", "nurse", "cashier"]),
   async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
       const { reason } = req.body;
+
+      // @ts-ignore
+      const { roles, _id: currentUserId } = req.person;
 
       const order = await OrderModel.findById(id);
       if (!order) {
@@ -187,6 +190,15 @@ router.put(
         return res.status(400).json({
           message:
             "Solo se pueden cancelar órdenes con estado 'Creada' o 'Pendiente'.",
+        });
+      }
+
+      if (
+        roles.includes("nurse") &&
+        order.created_by.toString() !== currentUserId.toString()
+      ) {
+        return res.status(403).json({
+          message: "Acceso denegado: No tienes permiso para cancelar la orden.",
         });
       }
 
@@ -214,10 +226,13 @@ router.put(
 router.put(
   "/:id/status/pending",
   authMiddleware,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", "nurse"]),
   async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
+
+      // @ts-ignore
+      const { roles, _id: currentUserId } = req.person;
 
       const order = await OrderModel.findById(id);
       if (!order) {
@@ -228,6 +243,17 @@ router.put(
         return res.status(400).json({
           message:
             "Solo se pueden cambiar a 'Penditente' órdenes con estado 'Creado'.",
+        });
+      }
+
+      // Verificación adicional para el rol nurse
+      if (
+        roles.includes("nurse") &&
+        order.created_by.toString() !== currentUserId.toString()
+      ) {
+        return res.status(403).json({
+          message:
+            "Acceso denegado: no tienes los permisos para enviar la orden.",
         });
       }
 
@@ -257,7 +283,7 @@ router.put(
 router.get(
   "/",
   authMiddleware,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", "nurse", "cashier"]),
   async (req: Request, res: Response) => {
     try {
       const {
@@ -295,11 +321,38 @@ router.get(
       const total = await OrderModel.countDocuments(query);
       const totalPages = Math.ceil(total / limitNumber);
 
+      // @ts-ignore
+      const userRoles = req.person?.roles || [];
+      const isAdmin = userRoles.includes("admin");
+
+      const sanitizedOrders = orders.map((order) => {
+        const sanitizedOrder: any = order.toObject(); // Convierte el documento Mongoose a un objeto JS
+
+        if (!isAdmin) {
+          // Eliminar precios y totales si el usuario no es admin
+          sanitizedOrder.products = sanitizedOrder.products.map(
+            (product: any) => {
+              const { price, total, ...rest } = product;
+              return rest;
+            }
+          );
+          sanitizedOrder.analysis = sanitizedOrder.analysis.map(
+            (analysis: any) => {
+              const { price, ...rest } = analysis;
+              return rest;
+            }
+          );
+          delete sanitizedOrder.total;
+        }
+
+        return sanitizedOrder;
+      });
+
       res.status(200).json({
         total_items: total,
         total_pages: totalPages,
         current_page: pageNumber,
-        data: orders,
+        data: sanitizedOrders,
       });
     } catch (error) {
       console.error(error);
@@ -308,10 +361,42 @@ router.get(
   }
 );
 
+router.get("/status-count", async (req, res) => {
+  try {
+    const statusCounts = await OrderModel.aggregate([
+      {
+        $group: {
+          _id: "$status", // Agrupa por el campo `status`
+          count: { $sum: 1 }, // Cuenta los documentos por cada grupo
+        },
+      },
+      {
+        $project: {
+          status: "$_id", // Renombrar `_id` a `status`
+          count: 1, // Incluye el campo `count`
+          _id: 0, // Excluir `_id`
+        },
+      },
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: statusCounts,
+    });
+  } catch (error: any) {
+    console.error("Error counting orders by status:", error);
+    res.status(500).json({
+      success: false,
+      message: "Error counting orders by status",
+      error: error.message,
+    });
+  }
+});
+
 router.get(
   "/:id",
   authMiddleware,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", "nurse", "cashier"]),
   async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
@@ -333,7 +418,32 @@ router.get(
           .json({ message: `Orden con ID ${id} no encontrada.` });
       }
 
-      res.status(200).json(order);
+      // @ts-ignore
+      const userRoles = req.person?.roles || [];
+      const isAdmin = userRoles.includes("admin");
+
+      // Sanitizar la orden según el rol
+      const sanitizedOrder: any = order.toObject(); // Convierte el documento Mongoose a un objeto JS
+
+      if (!isAdmin) {
+        // Eliminar precios y totales si el usuario no es admin
+        sanitizedOrder.products = sanitizedOrder.products.map(
+          (product: any) => {
+            const { price, total, ...rest } = product;
+            return rest;
+          }
+        );
+        sanitizedOrder.analysis = sanitizedOrder.analysis.map(
+          (analysis: any) => {
+            const { price, ...rest } = analysis;
+            return rest;
+          }
+        );
+        delete sanitizedOrder.total;
+      }
+
+      // Enviar la respuesta con los datos sanitizados
+      res.status(200).json(sanitizedOrder);
     } catch (error) {
       console.error(error);
       res
@@ -346,11 +456,14 @@ router.get(
 router.put(
   "/:id",
   authMiddleware,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", "nurse"]),
   async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
       const { admission_id, products, analysis } = req.body;
+
+      // @ts-ignore
+      const { roles, _id: currentUserId } = req.person;
 
       // Buscar la orden por ID
       const order = await OrderModel.findById(id);
@@ -358,6 +471,17 @@ router.put(
         return res
           .status(404)
           .json({ message: `Orden con ID ${id} no encontrada.` });
+      }
+
+      // Verificación adicional para el rol nurse
+      if (
+        roles.includes("nurse") &&
+        order.created_by.toString() !== currentUserId.toString()
+      ) {
+        return res.status(403).json({
+          message:
+            "Acceso denegado: no tienes los permisos para editar la orden.",
+        });
       }
 
       let total = 0;
@@ -402,7 +526,7 @@ router.put(
               .json({ message: `Análisis ${item.analysis_id} no encontrado.` });
           }
 
-          total += item.price;
+          total += labAnalysis.price;
 
           processedAnalysis.push({
             analysis_id: labAnalysis._id,
@@ -441,44 +565,49 @@ router.put(
   }
 );
 
-router.get("/total/:admissionId", async (req, res) => {
-  try {
-    const { admissionId } = req.params;
+router.get(
+  "/total/:admissionId",
+  authMiddleware,
+  authorizeRoles(["admin"]),
+  async (req, res) => {
+    try {
+      const { admissionId } = req.params;
 
-    // Validar que admissionId sea un ObjectId válido
-    if (!mongoose.Types.ObjectId.isValid(admissionId)) {
-      return res.status(400).json({ error: "Invalid admission_id" });
-    }
+      // Validar que admissionId sea un ObjectId válido
+      if (!mongoose.Types.ObjectId.isValid(admissionId)) {
+        return res.status(400).json({ error: "Invalid admission_id" });
+      }
 
-    // Agregación para calcular la sumatoria del campo 'total'
-    const result = await OrderModel.aggregate([
-      {
-        $match: {
-          admission_id: new mongoose.Types.ObjectId(admissionId),
-          status: "completed",
-        }, // Filtrar por admission_id
-      },
-      {
-        $group: {
-          _id: null, // No agrupamos por un campo específico
-          totalSum: { $sum: "$total" }, // Sumatoria del campo 'total'
+      // Agregación para calcular la sumatoria del campo 'total'
+      const result = await OrderModel.aggregate([
+        {
+          $match: {
+            admission_id: new mongoose.Types.ObjectId(admissionId),
+            status: "completed",
+          }, // Filtrar por admission_id
         },
-      },
-    ]);
+        {
+          $group: {
+            _id: null, // No agrupamos por un campo específico
+            totalSum: { $sum: "$total" }, // Sumatoria del campo 'total'
+          },
+        },
+      ]);
 
-    // Si no se encuentra ninguna orden
-    if (result.length === 0) {
-      return res
-        .status(404)
-        .json({ message: "No orders found for this admission_id" });
+      // Si no se encuentra ninguna orden
+      if (result.length === 0) {
+        return res
+          .status(404)
+          .json({ message: "No orders found for this admission_id" });
+      }
+
+      // Retornar la sumatoria
+      res.status(200).json({ total: result[0].totalSum });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: "Internal server error" });
     }
-
-    // Retornar la sumatoria
-    res.status(200).json({ total: result[0].totalSum });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Internal server error" });
   }
-});
+);
 
 export default router;
