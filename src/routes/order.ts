@@ -625,6 +625,98 @@ const getTotalByAdmissionId = async (admissionId: string) => {
   }
 };
 
+router.put(
+  "/:id/add-products",
+  authMiddleware,
+  authorizeRoles(["admin"]),
+  async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { products } = req.body; // Lista de productos con { product_id, quantity, price }
+
+      if (!Array.isArray(products) || products.length === 0) {
+        return res
+          .status(400)
+          .json({ message: "Debe proporcionar una lista de productos." });
+      }
+
+      // Validar la orden
+      const order = await OrderModel.findById(id);
+      if (!order || order.status !== "completed") {
+        return res
+          .status(404)
+          .json({ message: "Orden no encontrada o no está completada." });
+      }
+
+      if (order.payment_status !== "unpaid") {
+        return res.status(400).json({ message: "Esta orden ya está pagada." });
+      }
+
+      let totalAdded = 0;
+
+      for (const { product_id, quantity, price } of products) {
+        // Validar el producto
+        const product = await ProductModel.findById(product_id);
+        if (!product) {
+          return res
+            .status(404)
+            .json({ message: `Producto no encontrado: ${product_id}.` });
+        }
+
+        if (product.stock < quantity) {
+          return res.status(400).json({
+            message: `No hay existencias suficientes del producto: ${product.name}.`,
+          });
+        }
+
+        // Reducir el stock del producto
+        product.stock -= quantity;
+        await product.save();
+
+        // Crear un movimiento de inventario
+        const movement = new InventoryMovementModel({
+          product_id,
+          type: "exit",
+          quantity,
+          current_stock: product.stock,
+          order_id: order._id,
+          // @ts-ignore
+          created_by: req.person._id,
+          ...(order.admission_id && { admission_id: order.admission_id }),
+        });
+        await movement.save();
+
+        // Calcular el total para este producto y agregarlo a la orden
+        const productTotal = quantity * price;
+        order.products.push({
+          product_id,
+          quantity,
+          price,
+          total: productTotal,
+        });
+
+        totalAdded += productTotal;
+      }
+
+      // Actualizar el total de la orden
+      order.total += totalAdded;
+      await order.save();
+
+      res.status(200).json({
+        message: "Productos agregados a la orden correctamente.",
+        data: order,
+      });
+    } catch (error) {
+      console.error(error);
+      res
+        .status(500)
+        .json({ message: "Error al agregar productos a la orden.", error });
+    }
+  }
+);
+
+
+
 export { getTotalByAdmissionId };
 
 export default router;

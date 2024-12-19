@@ -13,6 +13,7 @@ interface IOrder extends Document {
     price: number;
   }[];
   status: "created" | "pending" | "completed" | "canceled";
+  payment_status: 'paid' | 'unpaid';
   cancellation_reason?: string;
   total: number;
   created_by: Types.ObjectId;
@@ -54,6 +55,11 @@ const OrderSchema = new Schema<IOrder>(
       type: String,
       enum: ["created", "pending", "completed", "canceled"],
       default: "created",
+    },
+    payment_status: {
+      type: String,
+      enum: ["paid", "unpaid"],
+      default: "unpaid",
     },
     cancellation_reason: { type: String },
     total: { type: Number, required: true },

@@ -514,4 +514,34 @@ router.get(
   }
 );
 
+// Endpoint para contar órdenes por admission_id y status
+router.get('/:admissionId/count-orders-by-status', authMiddleware,
+  authorizeRoles(["admin"]), async (req: Request, res: Response) => {
+  try {
+    const { admissionId } = req.params;
+
+    const { status } = req.query;
+
+    // Validar que se haya pasado admission_id y status
+    if (!admissionId || !status || !Array.isArray(status)) {
+      return res.status(400).json({ message: 'Debe proporcionar un admission_id y un array de status' });
+    }
+
+    // Convertir el status en un array si se pasa como string
+    const statusArray = Array.isArray(status) ? status : [status];
+
+    // Hacer la consulta a la base de datos
+    const count = await OrderModel.countDocuments({
+      admission_id: admissionId, 
+      status: { $in: statusArray }
+    });
+
+    // Devolver la cantidad de órdenes que coinciden con los parámetros
+    return res.status(200).json({ count });
+  } catch (error) {
+    console.error('Error al contar órdenes:', error);
+    return res.status(500).json({ message: 'Hubo un error al procesar la solicitud' });
+  }
+});
+
 export default router;
