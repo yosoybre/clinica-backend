@@ -46,7 +46,7 @@ router.post(
 router.get(
   "/",
   authMiddleware,
-  authorizeRoles(["admin", 'cashier', 'nurse']),
+  authorizeRoles(["admin", 'ceucondi', 'nurse']),
   async (req: Request, res: Response) => {
     try {
       const {
@@ -122,7 +122,7 @@ router.get(
 router.get(
   "/:id",
   authMiddleware,
-  authorizeRoles(["admin", 'cashier', 'nurse']),
+  authorizeRoles(["admin", 'ceucondi', 'nurse']),
   async (req, res) => {
     const productId = req.params.id; // Obtener el ID de los parámetros de la URL
 

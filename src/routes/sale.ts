@@ -22,7 +22,7 @@ interface PaymentMethod {
 router.post(
   "/",
   authMiddleware,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", 'cashier']),
   async (req: Request, res: Response) => {
     const {
       admissionId,
@@ -146,7 +146,7 @@ router.post(
 router.get(
   "/checkout/:admissionId",
   authMiddleware,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", 'cashier']),
   async (req: Request, res: Response) => {
     const { admissionId } = req.params;
 
@@ -229,7 +229,7 @@ router.get(
 router.get(
   "/:saleId",
   authMiddleware,
-  authorizeRoles(["admin", "nurse", "receptionist"]),
+  authorizeRoles(["admin", "cashier"]),
   async (req: Request, res: Response) => {
     try {
       const { saleId } = req.params; // Obtener el ID de la venta desde los parámetros de la URL
@@ -277,7 +277,7 @@ router.get(
 router.get(
   "/",
   authMiddleware,
-  authorizeRoles(["admin", "nurse", "receptionist"]),
+  authorizeRoles(["admin", "cashier",]),
   async (req: Request, res: Response) => {
     try {
       const {
@@ -349,7 +349,7 @@ router.get(
 router.get(
   "/:saleId/generate-report",
   authMiddleware,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", 'cashier']),
   async (req: Request, res: Response) => {
     const { saleId } = req.params;
     const { format = "pdf" } = req.query;

@@ -114,7 +114,7 @@ router.post(
 router.put(
   "/:id/complete",
   authMiddleware,
-  authorizeRoles(["admin", "cashier"]),
+  authorizeRoles(["admin", "ceucondi"]),
   async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
@@ -172,7 +172,7 @@ router.put(
 router.put(
   "/:id/cancel",
   authMiddleware,
-  authorizeRoles(["admin", "nurse", "cashier"]),
+  authorizeRoles(["admin", "nurse", "ceucondi"]),
   async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
@@ -283,7 +283,7 @@ router.put(
 router.get(
   "/",
   authMiddleware,
-  authorizeRoles(["admin", "nurse", "cashier"]),
+  authorizeRoles(["admin", "nurse", "ceucondi"]),
   async (req: Request, res: Response) => {
     try {
       const {
@@ -364,7 +364,7 @@ router.get(
 router.get(
   "/status-count",
   authMiddleware,
-  authorizeRoles(["admin", "nurse", "cashier"]),
+  authorizeRoles(["admin", "nurse", "ceucondi"]),
   async (req, res) => {
     try {
       const statusCounts = await OrderModel.aggregate([
@@ -401,7 +401,7 @@ router.get(
 router.get(
   "/:id",
   authMiddleware,
-  authorizeRoles(["admin", "nurse", "cashier"]),
+  authorizeRoles(["admin", "nurse", "ceucondi"]),
   async (req: Request, res: Response) => {
     try {
       const { id } = req.params;

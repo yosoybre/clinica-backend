@@ -42,7 +42,7 @@ router.post(
 router.get(
   "/",
   authMiddleware,
-  authorizeRoles(["admin", "cashier", "nurse"]),
+  authorizeRoles(["admin", "ceucondi", "nurse"]),
   async (req: Request, res: Response) => {
     try {
       const {
@@ -101,7 +101,7 @@ router.get(
 router.get(
   "/:id",
   authMiddleware,
-  authorizeRoles(["admin", "cashier", "nurse"]),
+  authorizeRoles(["admin", "ceucondi", "nurse"]),
   async (req: Request, res: Response) => {
     try {
       const analysis = await LabAnalysisModel.findById(req.params.id);

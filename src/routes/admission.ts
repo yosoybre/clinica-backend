@@ -1,7 +1,5 @@
 import express, { Request, Response } from "express";
 import { AdmissionModel } from "../models/admission";
-import { PatientModel } from "../models/patient";
-import { DoctorModel } from "../models/doctor";
 import { RoomModel } from "../models/room";
 import authMiddleware from "../middlewares/authorize-token";
 import authorizeRoles from "../middlewares/authorize-roles";
@@ -178,7 +176,7 @@ router.put(
 router.get(
   "/",
   authMiddleware,
-  authorizeRoles(["admin", "nurse", "receptionist"]),
+  authorizeRoles(["admin", "nurse", "receptionist", 'cashier']),
   async (req: Request, res: Response) => {
     try {
       const {
@@ -415,7 +413,7 @@ router.get(
 router.get(
   "/:id",
   authMiddleware,
-  authorizeRoles(["admin", "nurse", "receptionist", "cashier"]),
+  authorizeRoles(["admin", "nurse", "receptionist", "ceucondi"]),
   async (req: Request, res: Response) => {
     const { id } = req.params;
 
@@ -516,7 +514,7 @@ router.get(
 
 // Endpoint para contar órdenes por admission_id y status
 router.get('/:admissionId/count-orders-by-status', authMiddleware,
-  authorizeRoles(["admin"]), async (req: Request, res: Response) => {
+  authorizeRoles(["admin", 'receptionist']), async (req: Request, res: Response) => {
   try {
     const { admissionId } = req.params;
 
